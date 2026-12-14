@@ -209,6 +209,10 @@ button.blot:active { transform: scale(0.96); }
 .lobby .chat b { color: #7a2440; }
 .net-note { font-size: 15px; color: var(--gold); margin: 0 0 12px; }
 .net-wait { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 30; padding: 10px 22px; background: #10161be6; color: var(--gold); border: 1px solid var(--edge-dark); border-radius: 4px; font: 18px Georgia, 'PT Serif', serif; pointer-events: none; }
+.net-link { position: fixed; top: 8px; right: 12px; z-index: 30; padding: 4px 10px 4px 24px; background: #10161bd9; color: var(--text); border: 1px solid var(--edge-dark); border-radius: 4px; font: 14px Georgia, 'PT Serif', serif; pointer-events: none; font-variant-numeric: tabular-nums; }
+.net-link::before { content: ''; position: absolute; left: 9px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: #7fd0b8; }
+.net-link[data-q='fair']::before { background: var(--gold); }
+.net-link[data-q='poor']::before { background: var(--bad); }
 .chat-in { position: fixed; left: 50%; bottom: calc(var(--panel) + 16px); transform: translateX(-50%); z-index: 30; width: min(520px, calc(100vw - 48px)); padding: 8px 12px; background: #0f161bf0; color: var(--text); border: 1px solid var(--gold); border-radius: 4px; font: 16px Georgia, 'PT Serif', serif; }
 .book table.duel-stats { width: 100%; border-collapse: collapse; font: 16px Georgia, 'PT Serif', serif; }
 .duel-stats th, .duel-stats td { padding: 5px 8px; border-bottom: 1px dashed #b39a6a; text-align: right; }

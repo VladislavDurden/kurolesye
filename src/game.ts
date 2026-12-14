@@ -24,6 +24,7 @@ import type { Lockstep } from './net/lockstep';
 import { BUILD, PAUSES, Session } from './net/session';
 import type { Link, NetCmd, Resume } from './net/wire';
 import { pickCode } from './net/link';
+import { every } from './net/clock';
 
 export type Mode = { t: 'amove' } | { t: 'cast'; ab: string; id: number } | { t: 'build'; def: string } | { t: 'roll' };
 
@@ -83,10 +84,11 @@ export class Game {
   private readonly root: HTMLElement;
   net: Session | null = null;
   private lock: Lockstep | null = null;
-  private pumpTimer = 0;
+  private pumpStop: () => void = () => {};
   private pumpAt = 0;
   private stallAt = 0;
   private readonly waitEl: HTMLElement;
+  private readonly linkEl: HTMLElement;
   private readonly chatEl: HTMLInputElement;
   private started = { kind: 'demo' as 'demo' | 'mission' | 'skirmish' | 'net', def: null as MissionDef | null, sides: ['grove', 'city'] as [SideId, SideId] };
 
@@ -102,7 +104,10 @@ export class Game {
     this.chatEl.maxLength = 200;
     this.chatEl.placeholder = 'Сообщение сопернику, Enter — отправить';
     this.chatEl.hidden = true;
-    document.body.append(this.waitEl, this.chatEl);
+    this.linkEl = document.createElement('div');
+    this.linkEl.className = 'net-link';
+    this.linkEl.hidden = true;
+    document.body.append(this.waitEl, this.linkEl, this.chatEl);
     this.chatEl.addEventListener('keydown', (e) => {
       e.stopPropagation();
       if (e.code === 'Enter') this.net?.say(this.chatEl.value);
@@ -335,12 +340,26 @@ export class Game {
     this.menu.close();
     this.pumpAt = performance.now();
     this.stallAt = 0;
-    clearInterval(this.pumpTimer);
-    this.pumpTimer = window.setInterval(() => this.pump(), 15);
+    this.pumpStop();
+    this.pumpStop = every(15, () => this.pump());
+  }
+
+  private showLink(): void {
+    const s = this.net;
+    const on = !!s && this.online && !this.demo && !!this.lock && s.ping !== null;
+    this.linkEl.hidden = !on || this.menu.open;
+    if (!on) return;
+    const ms = Math.round(s.ping!);
+    const how = s.route === 'local' ? ' · в одной сети' : s.route === 'direct' ? ' · напрямую' : s.route === 'relay' ? ' · через сервер' : '';
+    const text = `Связь ${ms} мс${how}`;
+    const level = ms < 150 && s.jitter < 40 ? 'good' : ms < 300 ? 'fair' : 'poor';
+    if (this.linkEl.textContent !== text) this.linkEl.textContent = text;
+    if (this.linkEl.dataset.q !== level) this.linkEl.dataset.q = level;
   }
 
   private stopNet(): void {
-    clearInterval(this.pumpTimer);
+    this.pumpStop();
+    this.pumpStop = () => {};
     this.lock = null;
     this.stallAt = 0;
     this.waitEl.hidden = true;
@@ -946,6 +965,7 @@ export class Game {
     this.waitEl.hidden = this.menu.open || (!held && wait < 0.5);
     if (held && s) this.waitEl.textContent = `Пауза: ${s.paused === s.me ? 'поставили вы' : 'поставил соперник'}. P — продолжить. У вас осталось пауз: ${s.pauses[s.me]} из ${PAUSES}`;
     else if (wait >= 0.5) this.waitEl.textContent = `Соперник думает… ${Math.floor(wait)} с`;
+    this.showLink();
     if (this.demo) {
       this.view.x = 22 + Math.sin(t / 14000) * 8;
       this.view.y = 22 + Math.cos(t / 17000) * 6;

@@ -27,6 +27,7 @@ export type Wire =
   | { k: 'pong'; t: number }
   | { k: 'start'; g: number; seed: number; delay: number; sides: [SideId, SideId] }
   | { k: 'turn'; g: number; n: number; c: NetCmd[] }
+  | { k: 'turns'; g: number; a: number; n: number; c: NetCmd[][] }
   | { k: 'hash'; g: number; t: number; h: number }
   | { k: 'pause'; g: number; on: boolean }
   | { k: 'where'; g: number; t: number }
@@ -36,6 +37,8 @@ export type Wire =
 
 export interface Link {
   send(m: Wire): void;
+  fast?(m: Wire): void;
+  route?(): Promise<string | null>;
   onMessage: (m: Wire) => void;
   onClose: () => void;
   close(): void;

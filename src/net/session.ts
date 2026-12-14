@@ -1,5 +1,6 @@
 import type { SideId } from '../sim/types';
 import type { World } from '../sim/world';
+import { every } from './clock';
 import { Lockstep } from './lockstep';
 import { cleanLog, cleanTurns, isSide } from './wire';
 import type { Link, NetCmd, Resume, Wire } from './wire';
@@ -8,10 +9,14 @@ export const PAUSES = 3;
 
 export const BUILD = typeof __BUILD__ === 'string' ? __BUILD__ : 'dev';
 
+export const leadFor = (ping: number, jitter: number): number => Math.max(2, Math.min(8, Math.ceil((ping / 2 + jitter * 2 + 40) / 100) + 1));
+
 export class Session {
   sides: [SideId, SideId];
   ready: [boolean, boolean] = [false, false];
   ping: number | null = null;
+  jitter = 0;
+  route: string | null = null;
   chat: { who: number; s: string }[] = [];
   error: string | null = null;
   live = true;
@@ -30,7 +35,8 @@ export class Session {
   onPause: (who: number, on: boolean) => void = () => {};
   private early: Wire[] = [];
   private parts: string[] = [];
-  private timer: ReturnType<typeof setInterval>;
+  private timer: () => void;
+  private calm = 0;
 
   constructor(public link: Link, public me: number, side: SideId) {
     this.sides = me === 0 ? [side, 'city'] : ['grove', side];
@@ -40,7 +46,7 @@ export class Session {
   }
 
   relink(link: Link): void {
-    clearInterval(this.timer);
+    this.timer();
     this.link = link;
     this.live = true;
     this.error = null;
@@ -50,11 +56,35 @@ export class Session {
     this.onChange();
   }
 
-  private hook(link: Link): ReturnType<typeof setInterval> {
+  private hook(link: Link): () => void {
     link.onMessage = (m) => this.take(m);
     link.onClose = () => this.gone('Связь с соперником пропала.', false);
     link.send({ k: 'hi', v: BUILD });
-    return setInterval(() => link.send({ k: 'ping', t: performance.now() }), 1000);
+    this.route = null;
+    let n = 0;
+    return every(1000, () => {
+      link.send({ k: 'ping', t: performance.now() });
+      if (link.route && n++ % 5 === 0) void link.route().then((r) => (this.route = r), () => {});
+    });
+  }
+
+  private want(): number {
+    return leadFor(this.ping ?? 100, this.jitter);
+  }
+
+  private tune(): void {
+    const lock = this.lock;
+    if (!lock || this.ping === null) return;
+    const want = this.want();
+    if (want > lock.lead) {
+      lock.setLead(want);
+      this.calm = 0;
+    } else if (want < lock.lead) {
+      if (++this.calm >= 5) {
+        lock.setLead(lock.lead - 1);
+        this.calm = 0;
+      }
+    } else this.calm = 0;
   }
 
   private big(m: Wire): void {
@@ -111,7 +141,7 @@ export class Session {
   start(): void {
     if (!this.canStart()) return;
     const seed = 1 + Math.floor(Math.random() * 9);
-    const delay = Math.max(2, Math.min(8, Math.ceil(((this.ping ?? 100) / 2 + 40) / 100) + 1));
+    const delay = this.want();
     this.seed = seed;
     this.delay = delay;
     this.game++;
@@ -123,8 +153,9 @@ export class Session {
     const g = this.game;
     this.paused = null;
     this.pauses = [PAUSES, PAUSES];
-    this.lock = new Lockstep(w, this.me, delay, (m) => this.link.send({ ...m, g }), report);
-    for (const m of this.early.splice(0)) if ((m.k === 'turn' || m.k === 'hash') && m.g === g) this.lock.take(m);
+    this.calm = 0;
+    this.lock = new Lockstep(w, this.me, delay, (m) => (m.k === 'turns' ? this.link.fast?.({ ...m, g }) : this.link.send({ ...m, g })), report);
+    for (const m of this.early.splice(0)) if ((m.k === 'turn' || m.k === 'turns' || m.k === 'hash') && m.g === g) this.lock.take(m);
     return this.lock;
   }
 
@@ -143,7 +174,7 @@ export class Session {
   leave(): void {
     if (!this.live) return;
     this.live = false;
-    clearInterval(this.timer);
+    this.timer();
     this.link.send({ k: 'bye' });
     this.link.close();
   }
@@ -177,7 +208,13 @@ export class Session {
         return;
       case 'pong': {
         const rtt = performance.now() - m.t;
-        this.ping = this.ping === null ? rtt : this.ping * 0.7 + rtt * 0.3;
+        if (!(rtt >= 0 && rtt < 30000)) return;
+        if (this.ping === null) this.ping = rtt;
+        else {
+          this.jitter = this.jitter * 0.75 + Math.abs(rtt - this.ping) * 0.25;
+          this.ping = this.ping * 0.7 + rtt * 0.3;
+        }
+        this.tune();
         break;
       }
       case 'start':
@@ -226,6 +263,7 @@ export class Session {
         return;
       }
       case 'turn':
+      case 'turns':
       case 'hash':
         if (this.lock && m.g === this.game) this.lock.take(m);
         else if (!this.lock) this.early.push(m);
@@ -257,7 +295,7 @@ export class Session {
     if (!this.live) return;
     this.live = false;
     this.paused = null;
-    clearInterval(this.timer);
+    this.timer();
     this.link.close();
     this.onGone(why, final);
   }

@@ -1,6 +1,14 @@
 import type { Link, Wire } from './wire';
 
-const ICE: RTCIceServer[] = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }];
+const relay = (spec: string): RTCIceServer[] => {
+  const [urls, username, credential] = spec.split('|');
+  const list = (urls ?? '').split(',').map((u) => u.trim()).filter((u) => /^turns?:/.test(u));
+  return list.length && username && credential ? [{ urls: list, username, credential }] : [];
+};
+
+const TURN_SERVERS = relay(typeof __TURN__ === 'string' ? __TURN__ : '');
+const ICE: RTCIceServer[] = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }, { urls: 'stun:stun.cloudflare.com:3478' }, ...TURN_SERVERS];
+const FAST = { negotiated: true, id: 40, ordered: false, maxRetransmits: 0 } satisfies RTCDataChannelInit;
 const PREFIX = 'KRL1.';
 
 const toB64 = (b: Uint8Array): string => {
@@ -51,28 +59,56 @@ const decode = async (code: string, want: RTCSdpType): Promise<RTCSessionDescrip
 const gathered = (pc: RTCPeerConnection): Promise<void> =>
   new Promise((done) => {
     if (pc.iceGatheringState === 'complete') return done();
-    const t = setTimeout(done, 4000);
+    let soon = 0;
+    const finish = () => {
+      clearTimeout(t);
+      clearTimeout(soon);
+      done();
+    };
+    const t = setTimeout(finish, 4000);
     pc.addEventListener('icegatheringstatechange', () => {
-      if (pc.iceGatheringState === 'complete') {
-        clearTimeout(t);
-        done();
-      }
+      if (pc.iceGatheringState === 'complete') finish();
+    });
+    pc.addEventListener('icecandidate', (e) => {
+      const kind = e.candidate?.type;
+      if (!soon && kind === (TURN_SERVERS.length ? 'relay' : 'srflx')) soon = window.setTimeout(finish, 400);
     });
   });
+
+type Stat = { type: string; nominated?: boolean; state?: string; selectedCandidatePairId?: string; localCandidateId?: string; remoteCandidateId?: string; candidateType?: string };
+
+const routeOf = async (pc: RTCPeerConnection): Promise<string | null> => {
+  const stats = await pc.getStats();
+  let pair: Stat | undefined;
+  stats.forEach((r: Stat) => {
+    if (r.type === 'transport' && r.selectedCandidatePairId) pair = stats.get(r.selectedCandidatePairId) as Stat | undefined;
+  });
+  if (!pair) stats.forEach((r: Stat) => {
+    if (!pair && r.type === 'candidate-pair' && r.nominated && r.state === 'succeeded') pair = r;
+  });
+  if (!pair) return null;
+  const a = (stats.get(pair.localCandidateId ?? '') as Stat | undefined)?.candidateType;
+  const b = (stats.get(pair.remoteCandidateId ?? '') as Stat | undefined)?.candidateType;
+  if (a === 'relay' || b === 'relay') return 'relay';
+  return a === 'host' && b === 'host' ? 'local' : 'direct';
+};
 
 class RtcLink implements Link {
   onMessage: (m: Wire) => void = () => {};
   onClose: () => void = () => {};
   private shut = false;
 
-  constructor(private readonly pc: RTCPeerConnection, private readonly dc: RTCDataChannel) {
-    dc.onmessage = (e) => {
+  constructor(private readonly pc: RTCPeerConnection, private readonly dc: RTCDataChannel, private readonly quick: RTCDataChannel) {
+    const read = (e: MessageEvent) => {
+      if (this.shut) return;
       try {
         this.onMessage(JSON.parse(String(e.data)) as Wire);
       } catch {
         return;
       }
     };
+    dc.onmessage = read;
+    quick.onmessage = read;
     dc.onclose = () => this.end();
     pc.addEventListener('connectionstatechange', () => {
       if (pc.connectionState === 'failed' || pc.connectionState === 'closed') this.end();
@@ -83,8 +119,17 @@ class RtcLink implements Link {
     if (this.dc.readyState === 'open') this.dc.send(JSON.stringify(m));
   }
 
+  fast(m: Wire): void {
+    if (this.quick.readyState === 'open' && this.quick.bufferedAmount < 16384) this.quick.send(JSON.stringify(m));
+  }
+
+  route(): Promise<string | null> {
+    return routeOf(this.pc);
+  }
+
   close(): void {
     this.shut = true;
+    this.quick.close();
     this.dc.close();
     this.pc.close();
   }
@@ -96,9 +141,16 @@ class RtcLink implements Link {
   }
 }
 
-const opened = (pc: RTCPeerConnection, dc: RTCDataChannel): Promise<Link> =>
+const opened = (pc: RTCPeerConnection, dc: RTCDataChannel, quick: RTCDataChannel): Promise<Link> =>
   new Promise((done, fail) => {
-    dc.onopen = () => done(new RtcLink(pc, dc));
+    let made = false;
+    const make = () => {
+      if (made) return;
+      made = true;
+      done(new RtcLink(pc, dc, quick));
+    };
+    if (dc.readyState === 'open') make();
+    else dc.onopen = make;
     pc.addEventListener('connectionstatechange', () => {
       if (pc.connectionState === 'failed') fail(new Error('Не удалось соединиться. Возможно, сеть одного из вас не пускает прямые соединения'));
     });
@@ -114,7 +166,7 @@ export interface Hosting {
 export const host = async (): Promise<Hosting> => {
   const pc = new RTCPeerConnection({ iceServers: ICE });
   const dc = pc.createDataChannel('game', { ordered: true });
-  const link = opened(pc, dc);
+  const link = opened(pc, dc, pc.createDataChannel('fast', FAST));
   await pc.setLocalDescription(await pc.createOffer());
   await gathered(pc);
   return {
@@ -128,8 +180,9 @@ export const host = async (): Promise<Hosting> => {
 export const join = async (offer: string): Promise<{ code: string; link: Promise<Link>; cancel(): void }> => {
   const desc = await decode(offer, 'offer');
   const pc = new RTCPeerConnection({ iceServers: ICE });
+  const quick = pc.createDataChannel('fast', FAST);
   const link = new Promise<Link>((done, fail) => {
-    pc.ondatachannel = (e) => opened(pc, e.channel).then(done, fail);
+    pc.ondatachannel = (e) => opened(pc, e.channel, quick).then(done, fail);
   });
   await pc.setRemoteDescription(desc);
   await pc.setLocalDescription(await pc.createAnswer());

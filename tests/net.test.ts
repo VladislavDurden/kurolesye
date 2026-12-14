@@ -3,7 +3,7 @@ import { skirmish } from '../src/data/missions';
 import { atan2, cos, hypot, sin } from '../src/sim/fmath';
 import { replay } from '../src/sim/replay';
 import { Lockstep } from '../src/net/lockstep';
-import { PAUSES, Session } from '../src/net/session';
+import { leadFor, PAUSES, Session } from '../src/net/session';
 import { clean } from '../src/net/wire';
 import type { Link, NetCmd, Wire } from '../src/net/wire';
 import { Rng } from '../src/sim/rng';
@@ -32,12 +32,12 @@ const pair = (seed: number, delay: number, lag: (r: Rng) => number) => {
   const r = new Rng(seed * 13);
   let now = 0;
   const peers: Peer[] = [];
-  const net = { cut: false };
+  const net = { cut: false, drop: (_m: Wire): boolean => false };
   const make = (me: number): Peer => {
     const { w } = skirmish('grove', 'circus', 1, seed, false, true);
     w.me = me;
     const p: Peer = { w, lock: null!, inbox: [], errs: [] };
-    p.lock = new Lockstep(w, me, delay, (m) => !net.cut && peers[1 - me].inbox.push({ at: now + lag(r), m: m as Wire }), (_c, e) => e && p.errs.push(e));
+    p.lock = new Lockstep(w, me, delay, (m) => !net.cut && !net.drop(m as Wire) && peers[1 - me].inbox.push({ at: now + lag(r), m: m as Wire }), (_c, e) => e && p.errs.push(e));
     return p;
   };
   for (const me of [0, 1]) peers.push(make(me));
@@ -165,6 +165,38 @@ describe('шаговая синхронизация', () => {
     h.peers[1].lock.resend(h.peers[0].w.tick);
     play(h, 2000);
     same(h);
+  });
+
+  it('пачки ходов по быстрому каналу выручают при потерях', () => {
+    const h = pair(9, 2, (q) => 1 + q.int(5));
+    h.net.drop = (m) => m.k === 'turn' || (m.k === 'turns' && h.r.next() < 0.3);
+    play(h, 2500);
+    same(h);
+    expect(h.peers[0].w.log.length).toBeGreaterThan(20);
+  });
+
+  it('без быстрого канала всё идёт по надёжному', () => {
+    const h = pair(10, 2, (q) => 1 + q.int(3));
+    h.net.drop = (m) => m.k === 'turns';
+    play(h, 1500);
+    same(h);
+  });
+
+  it('задержку можно менять прямо в бою', () => {
+    const h = pair(11, 3, (q) => 1 + q.int(4));
+    for (let k = 0; k < 12; k++) {
+      play(h, 300 * (k + 1));
+      for (const p of h.peers) p.lock.setLead(1 + h.r.int(7));
+    }
+    same(h);
+    expect(h.peers[1].w.log.length).toBeGreaterThan(20);
+  });
+
+  it('задержка растёт с пингом и разбросом', () => {
+    expect(leadFor(20, 2)).toBe(2);
+    expect(leadFor(200, 10)).toBe(3);
+    expect(leadFor(400, 80)).toBe(5);
+    expect(leadFor(5000, 900)).toBe(8);
   });
 
   it('чужие команды проходят через фильтр', () => {
