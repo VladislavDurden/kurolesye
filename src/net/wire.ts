@@ -1,7 +1,22 @@
 import { PLAYABLE } from '../data/factions';
-import type { Cmd, CmdKind, SideId } from '../sim/types';
+import type { Cmd, CmdKind, Logged, SideId } from '../sim/types';
 
 export type NetCmd = Omit<Cmd, 'o'>;
+
+export type Turns = [number, NetCmd[]][];
+
+export interface Resume {
+  g: number;
+  seed: number;
+  delay: number;
+  sides: [SideId, SideId];
+  seat: number;
+  tick: number;
+  log: Logged[];
+  got: [Turns, Turns];
+  sent: number;
+  pauses: [number, number];
+}
 
 export type Wire =
   | { k: 'hi'; v: string }
@@ -14,6 +29,9 @@ export type Wire =
   | { k: 'turn'; g: number; n: number; c: NetCmd[] }
   | { k: 'hash'; g: number; t: number; h: number }
   | { k: 'pause'; g: number; on: boolean }
+  | { k: 'where'; g: number; t: number }
+  | ({ k: 'resume' } & Resume)
+  | { k: 'part'; i: number; n: number; s: string }
   | { k: 'bye' };
 
 export interface Link {
@@ -44,3 +62,22 @@ export const clean = (v: unknown): NetCmd | null => {
 };
 
 export const isSide = (v: unknown): v is SideId => PLAYABLE.includes(v as SideId);
+
+export const cleanLog = (v: unknown): Logged[] => {
+  if (!Array.isArray(v)) return [];
+  const out: Logged[] = [];
+  for (const x of v) {
+    const c = clean(x);
+    const o = (x as Logged).o;
+    const k = (x as Logged).k;
+    if (c && (o === 0 || o === 1) && Number.isInteger(k) && k >= 0) out.push({ ...c, o, k });
+  }
+  return out;
+};
+
+export const cleanTurns = (v: unknown): Turns => {
+  if (!Array.isArray(v)) return [];
+  const out: Turns = [];
+  for (const x of v) if (Array.isArray(x) && Number.isInteger(x[0]) && Array.isArray(x[1])) out.push([x[0], x[1].map(clean).filter((c): c is NetCmd => !!c)]);
+  return out;
+};

@@ -1,3 +1,4 @@
+import { keyOf, short } from '../keys';
 import { panelTop } from './scale';
 import { ABILITIES, BUFFS, ITEMS } from '../data/abilities';
 import { UNITS, def } from '../data/units';
@@ -25,8 +26,6 @@ export interface Cell {
   run: () => void;
 }
 
-const KEYS = ['Q', 'W', 'E', 'R', 'A', 'S', 'D', 'F', 'Z', 'X', 'C', 'V'];
-export const CELL_CODES = KEYS.map((k) => `Key${k}`);
 
 const el = (cls: string, parent: HTMLElement): HTMLDivElement => {
   const d = document.createElement('div');
@@ -460,7 +459,7 @@ export class Hud {
       this.cells
         .map((c, i) =>
           c
-            ? `<button class="cell${c.pic ? ' pic' : ''}${c.err ? ' off' : ''}${c.sel ? ' sel' : ''}" data-i="${i}" tabindex="-1" aria-label="${c.title}"><img src="${c.img}" alt="">${c.cool ? `<s style="height:${Math.round(c.cool * 100)}%"></s>` : ''}<kbd>${KEYS[i]}</kbd>${c.badge ? `<q>${c.badge}</q>` : ''}${c.plus ? '<span class="plus">+</span>' : ''}</button>`
+            ? `<button class="cell${c.pic ? ' pic' : ''}${c.err ? ' off' : ''}${c.sel ? ' sel' : ''}" data-i="${i}" tabindex="-1" aria-label="${c.title}"><img src="${c.img}" alt="">${c.cool ? `<s style="height:${Math.round(c.cool * 100)}%"></s>` : ''}<kbd>${short(keyOf(`c${i}`))}</kbd>${c.badge ? `<q>${c.badge}</q>` : ''}${c.plus ? '<span class="plus">+</span>' : ''}</button>`
             : `<button class="cell none" tabindex="-1" data-i="${i}"></button>`,
         )
         .join(''),

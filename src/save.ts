@@ -14,10 +14,11 @@ export interface Save {
   music: number;
   edge: boolean;
   res: number;
+  keys: Record<string, string>;
 }
 
 const KEY = 'kurolesye.v1';
-const fresh = (): Save => ({ v: 1, unlocked: 1, flags: {}, spoons: [], endings: [], club: false, seen: [], rec: {}, diff: 1, fx: 0.7, music: 0.45, edge: true, res: 2 });
+const fresh = (): Save => ({ v: 1, unlocked: 1, flags: {}, spoons: [], endings: [], club: false, seen: [], rec: {}, diff: 1, fx: 0.7, music: 0.45, edge: true, res: 2, keys: {} });
 
 export const loadSave = (): Save => {
   try {
@@ -37,7 +38,7 @@ export const store = (s: Save): void => {
   }
 };
 
-export const wipe = (s: Save): Save => ({ ...fresh(), fx: s.fx, music: s.music, edge: s.edge, res: s.res, diff: s.diff });
+export const wipe = (s: Save): Save => ({ ...fresh(), fx: s.fx, music: s.music, edge: s.edge, res: s.res, diff: s.diff, keys: s.keys });
 
 export const record = (s: Save, id: string, t: number, d: number): { best: number; prev: number | null } => {
   const was = s.rec[id];

@@ -14,6 +14,7 @@ export const DT = 0.05;
 export const LEVELS = [0, 120, 300, 540, 840, 1200, 1620, 2100, 2640, 3240];
 export const GROW: Grow = { hp: 60, dmg: 3, mana: 20 };
 export const MAX_FOOD = 80;
+export const ARMY_EVERY = 600;
 const CARRY = 6;
 const GATHER = 3;
 const PAPER = 3;
@@ -121,7 +122,7 @@ export class World {
       return {
         id, side, team, color: f.color, kuk: 300, pyl: 100, myak: 0, food: 0, cap: 0, fallen: [], reveal: 0, caravanAt: 20 * 40,
         report: f.report ? { at: f.report.period * 20, got: 0, need: f.report.base, n: 0, ok: 0 } : undefined,
-        stats: { koked: 0, hired: 0, trained: 0, lost: 0, built: 0, beaten: 0 },
+        stats: { koked: 0, hired: 0, trained: 0, lost: 0, built: 0, beaten: 0, got: 0, army: [] },
         manual: id === HUMAN,
       };
     };
@@ -1102,6 +1103,7 @@ export class World {
   earn(owner: number, res: Res, n: number, x: number, y: number): void {
     const p = this.players[owner];
     p[res] += n;
+    p.stats.got += n;
     this.emit({ t: 'drop', owner, res, n, x, y });
   }
 
@@ -1591,11 +1593,15 @@ export class World {
       p.cap = 0;
     }
     const lone: Entity[] = [];
+    const army = this.players.map(() => 0);
     for (const e of this.list) {
       if (e.dead) continue;
       const p = this.players[e.owner];
       if (e.isUnit) {
-        if (!e.expire) p.food += e.def.food ?? 0;
+        if (!e.expire) {
+          p.food += e.def.food ?? 0;
+          army[e.owner] += e.def.food ?? 0;
+        }
         if (e.def.pairWith && !this.get(e.pair)) lone.push(e);
         this.aura(e);
       } else if (e.isBuilding) {
@@ -1604,6 +1610,7 @@ export class World {
       }
     }
     for (const p of this.players) p.cap = Math.min(MAX_FOOD, p.cap);
+    if (this.tick % ARMY_EVERY === 0) for (const p of this.players) p.stats.army.push(army[p.id]);
     if (this.tick % 40 === 0)
       for (const a of lone)
         for (const b of lone)

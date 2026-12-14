@@ -269,7 +269,7 @@ export interface Player {
   reveal: number;
   report?: { at: number; got: number; need: number; n: number; ok: number };
   caravanAt: number;
-  stats: { koked: number; hired: number; trained: number; lost: number; built: number; beaten: number };
+  stats: { koked: number; hired: number; trained: number; lost: number; built: number; beaten: number; got: number; army: number[] };
   manual: boolean;
 }
 

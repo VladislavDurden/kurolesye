@@ -6,11 +6,13 @@ import { ENDINGS } from '../data/missions/c';
 import { UNITS } from '../data/units';
 import type { Game } from '../game';
 import { wipe } from '../save';
+import { BINDS, bind, customKeys, isCell, keyOf, label, loadKeys, usable } from '../keys';
+import type { BindId } from '../keys';
 import type { Choice, Ending, Mission, MissionDef } from '../sim/mission';
 import { HUMAN } from '../sim/types';
 import type { SideId } from '../sim/types';
-import { LEVELS } from '../sim/world';
-import { host, join, tab } from '../net/link';
+import { ARMY_EVERY, LEVELS } from '../sim/world';
+import { host, invite, join, kindOf, pickCode, tab } from '../net/link';
 import type { Link } from '../net/wire';
 import type { Session } from '../net/session';
 import type { World } from '../sim/world';
@@ -196,22 +198,73 @@ export class Menu {
   }
 
   help(back: () => void): void {
+    const k = (id: BindId) => label(keyOf(id));
     const rows: [string, string][] = [
       ['Левый клик, рамка', 'Выбрать. Двойной клик: все такие же на экране. Shift: добавить'],
       ['Правый клик', 'Идти, бить, собирать, чинить, нанять бобыля, погладить кокшу'],
-      ['Q W E R', 'Умения, найм, постройки (буквы на кнопках, раскладка не важна)'],
-      ['A, S, D', 'Атаковать по дороге, стоп, держать место'],
+      [[0, 1, 2, 3].map((i) => k(`c${i}`)).join(' '), 'Умения, найм, постройки (буквы на кнопках, раскладка не важна)'],
+      [[4, 5, 6].map((i) => k(`c${i}`)).join(', '), 'Атаковать по дороге, стоп, держать место'],
       ['Shift и приказ', 'Поставить приказ в очередь'],
       ['Ctrl или Alt и цифра', 'Записать группу. Цифра: выбрать. Дважды: показать'],
-      ['Стрелки, край экрана, средняя кнопка', 'Двигать камеру. Колесо: ближе и дальше'],
-      ['Пробел', 'Пропустить реплику или найти героя'],
-      ['Точка', 'Следующий рабочий без дела'],
-      ['Tab', 'Переключить вид юнитов в отряде'],
-      ['Esc, P', 'Отменить, пауза'],
-      ['Enter', 'Написать сопернику в бою по сети'],
-      ['P в бою по сети', 'Общая пауза для обоих, у каждого по 3. Снять может любой'],
+      [`${k('up')} ${k('down')} ${k('left')} ${k('right')}, край экрана, средняя кнопка`, 'Двигать камеру. Колесо: ближе и дальше'],
+      [k('hero'), 'Пропустить реплику или найти героя'],
+      [k('idle'), 'Следующий рабочий без дела'],
+      [k('tab'), 'Переключить вид юнитов в отряде'],
+      [`Esc, ${k('pause')}`, 'Отменить, пауза'],
+      [k('chat'), 'Написать сопернику в бою по сети'],
+      [`${k('pause')} в бою по сети`, 'Общая пауза для обоих, у каждого по 3. Снять может любой'],
     ];
-    this.show(`<div class="book page"><h2>Управление</h2><table class="keys">${rows.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table><div class="acts"><button class="btn big first" data-a="back">Понятно</button></div></div>`, true, { back }, back);
+    const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    this.show(`<div class="book page"><h2>Управление</h2><table class="keys">${rows.map(([a, b]) => `<tr><td>${esc(a)}</td><td>${b}</td></tr>`).join('')}</table><div class="acts"><button class="btn big first" data-a="back">Понятно</button><button class="btn big alt" data-a="keys">Изменить клавиши</button></div></div>`, true, { back, keys: () => this.keys(() => this.help(back)) }, back);
+  }
+
+  keys(back: () => void, note = ''): void {
+    const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const key = (id: BindId) => `<button class="btn key" data-a="set" data-k="${id}">${esc(label(keyOf(id)))}</button>`;
+    const rows = BINDS.filter((b) => !isCell(b.id)).map((b) => `<tr><td>${b.name}</td><td>${key(b.id)}</td></tr>`).join('');
+    const grid = BINDS.filter((b) => isCell(b.id)).map((b) => key(b.id)).join('');
+    this.show(
+      `<div class="book page"><h2>Клавиши</h2><div class="where">Нажмите на клавишу в списке, потом новую. Если она уже занята, клавиши поменяются местами. Esc отменяет</div>
+      <table class="keys rebind">${rows}</table><h3>Кнопки панели внизу экрана</h3><div class="key-grid">${grid}</div>
+      <p class="net-status" id="ns">${note}</p><p class="fate">Цифры заняты группами, Esc открывает меню. Их поменять нельзя.</p>
+      <div class="acts"><button class="btn big first" data-a="back">Готово</button><button class="btn big alt" data-a="reset">Как было</button></div></div>`,
+      true,
+      {
+        back,
+        reset: () => {
+          loadKeys({});
+          this.storeKeys();
+          this.keys(back, 'Клавиши вернулись как были.');
+        },
+        set: (b) => this.listen(b, back),
+      },
+      back,
+    );
+  }
+
+  private storeKeys(): void {
+    this.g.save.keys = customKeys();
+    this.g.persist();
+  }
+
+  private listen(b: HTMLElement, back: () => void): void {
+    const id = b.dataset.k as BindId;
+    for (const q of this.root.querySelectorAll('.key.wait')) q.classList.remove('wait');
+    b.classList.add('wait');
+    b.textContent = 'Нажмите…';
+    b.blur();
+    const grab = (e: KeyboardEvent) => {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      window.removeEventListener('keydown', grab, true);
+      if (!b.isConnected) return;
+      if (e.code === 'Escape') return this.keys(back);
+      if (!usable(e.code)) return this.keys(back, 'Эту клавишу поменять нельзя: цифры заняты группами, Esc открывает меню.');
+      bind(id, e.code);
+      this.storeKeys();
+      this.keys(back, `«${BINDS.find((q) => q.id === id)?.name}»: ${label(e.code)}`);
+    };
+    window.addEventListener('keydown', grab, true);
   }
 
   choose(c: Choice, pick: (i: number) => void): void {
@@ -224,11 +277,90 @@ export class Menu {
     const last = !m || m.def.n >= 10;
     this.show(
       `<div class="book page"><h2>${won ? 'Записано' : 'Страница испорчена'}</h2><div class="where">${m ? m.def.title : this.g.online ? 'Бой с другом' : 'Бой'}</div><p>${text}</p>${won && m?.def.after ? `<p><i>${blots(m.def.after)}</i></p>` : ''}
-      <table><tr><td>Время</td><td>${clock(t)}</td></tr>${rec ? `<tr><td>Лучшее время</td><td>${clock(rec.best)}${rec.prev !== null && t < rec.prev ? ` <b class="rec-new">новый рекорд, было ${clock(rec.prev)}</b>` : ''}</td></tr>` : ''}<tr><td>Ококано бобылей</td><td>${s.koked}</td></tr><tr><td>Нанято окумеканных</td><td>${s.hired}</td></tr><tr><td>Забрано в хлев</td><td>${s.lost}</td></tr>${m?.def.side ? `<tr><td>Поручение</td><td>${m.side === 'done' ? 'выполнено' : 'не выполнено'}</td></tr>` : ''}</table>${won && m?.def.side && m.side === 'done' ? `<p class="task">Летопись запомнит: ${m.def.side.gift}.</p>` : ''}
+      ${m ? `<table><tr><td>Время</td><td>${clock(t)}</td></tr>${rec ? `<tr><td>Лучшее время</td><td>${clock(rec.best)}${rec.prev !== null && t < rec.prev ? ` <b class="rec-new">новый рекорд, было ${clock(rec.prev)}</b>` : ''}</td></tr>` : ''}<tr><td>Ококано бобылей</td><td>${s.koked}</td></tr><tr><td>Нанято окумеканных</td><td>${s.hired}</td></tr><tr><td>Забрано в хлев</td><td>${s.lost}</td></tr>${m?.def.side ? `<tr><td>Поручение</td><td>${m.side === 'done' ? 'выполнено' : 'не выполнено'}</td></tr>` : ''}</table>` : this.duel(w)}${won && m?.def.side && m.side === 'done' ? `<p class="task">Летопись запомнит: ${m.def.side.gift}.</p>` : ''}
       <div class="acts">${this.g.online ? (this.g.net?.live ? '<button class="btn big first" data-a="lobby">Ещё бой</button>' : '') : `${won && !last ? '<button class="btn big first" data-a="next">Следующая страница</button>' : ''}${won ? '' : '<button class="btn big first" data-a="again">Переписать</button>'}`}<button class="btn big alt" data-a="menu">В меню</button></div></div>`,
       true,
       { next: () => this.g.nextMission(), again: () => this.g.restart(), lobby: () => this.g.toLobby(), menu: () => this.g.toMenu() },
     );
+    if (!m) this.hoverChart();
+  }
+
+  private chart: { t: number[]; a: number[]; b: number[]; x: (i: number) => number; y: (v: number) => number } | null = null;
+
+  private duel(w: World): string {
+    const me = w.me;
+    const op = me === 0 ? 1 : 0;
+    const alive = (o: number) => w.list.filter((e) => !e.dead && e.owner === o && e.isUnit && !e.expire).reduce((n, e) => n + (e.def.food ?? 0), 0);
+    const hero = (o: number) => Math.max(0, ...w.list.filter((e) => !e.dead && e.owner === o && e.def.hero && !e.expire).map((e) => e.level), ...w.players[o].fallen.map((f) => f.level));
+    const st = (o: number) => w.players[o].stats;
+    const rows: [string, (o: number) => number][] = [
+      ['Собрано кукишей, пыли и мяка', (o) => st(o).got],
+      ['Обучено и нанято', (o) => st(o).trained + st(o).hired],
+      ['Построено', (o) => st(o).built],
+      ['Побеждено врагов', (o) => st(o).beaten],
+      ['Потеряно своих', (o) => st(o).lost],
+      ['Лучший герой, уровень', hero],
+    ];
+    const table = `<table class="duel-stats"><tr><th>Время боя ${clock(Math.floor(w.tick / 20))}</th><th>Вы</th><th>Соперник</th></tr>${rows.map(([name, f]) => `<tr><td>${name}</td><td>${Math.round(f(me))}</td><td>${Math.round(f(op))}</td></tr>`).join('')}</table>`;
+    const a = [...st(me).army, alive(me)];
+    const b = [...st(op).army, alive(op)];
+    const t = a.map((_, i) => (i < a.length - 1 ? ((i + 1) * ARMY_EVERY) / 20 : w.tick / 20));
+    if (a.length < 3) {
+      this.chart = null;
+      return table;
+    }
+    t.unshift(0);
+    a.unshift(0);
+    b.unshift(0);
+    const W = 620;
+    const H = 170;
+    const L = 34;
+    const R = 12;
+    const T = 10;
+    const B = 24;
+    const top = Math.max(10, Math.ceil(Math.max(...a, ...b) / 10) * 10);
+    const end = t[t.length - 1];
+    const x = (i: number) => L + (t[i] / end) * (W - L - R);
+    const y = (v: number) => T + (1 - v / top) * (H - T - B);
+    this.chart = { t, a, b, x, y };
+    const line = (v: number[], cls: string) => `<polyline class="${cls}" points="${v.map((q, i) => `${x(i).toFixed(1)},${y(q).toFixed(1)}`).join(' ')}"/>`;
+    const grid = [0, top / 2, top].map((v) => `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join('');
+    const mins = end / 60;
+    const step = [1, 2, 5, 10, 15, 20, 30].find((q) => mins / q <= 6) ?? 60;
+    let ticks = '';
+    for (let q = 0; q <= mins; q += step) ticks += `<text class="ax" x="${L + ((q * 60) / end) * (W - L - R)}" y="${H - 6}" text-anchor="middle">${q} мин</text>`;
+    return `${table}<h3>Войско по ходу боя</h3><div class="legend"><span><i class="sw me"></i>Вы</span><span><i class="sw op"></i>Соперник</span><span class="hint">кашка, которую занимают живые бойцы</span></div>
+      <div class="army"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Размер войска по минутам: у вас и у соперника">${grid}${ticks}${line(b, 'op')}${line(a, 'me')}<line class="cross" id="cx" y1="${T}" y2="${H - B}" hidden/><circle class="me" id="ca" r="4" hidden/><circle class="op" id="cb" r="4" hidden/><rect class="hit" x="${L}" y="0" width="${W - L - R}" height="${H}"/></svg><div class="tip" id="ct" hidden></div></div>`;
+  }
+
+  private hoverChart(): void {
+    const c = this.chart;
+    const svg = this.root.querySelector<SVGSVGElement>('.army svg');
+    const tip = document.getElementById('ct');
+    if (!c || !svg || !tip) return;
+    const parts = ['cx', 'ca', 'cb'].map((id) => document.getElementById(id)!);
+    const [cx, ca, cb] = parts;
+    const hide = () => {
+      for (const p of [...parts, tip]) p.toggleAttribute('hidden', true);
+    };
+    svg.addEventListener('pointerleave', hide);
+    svg.addEventListener('pointermove', (e) => {
+      const box = svg.getBoundingClientRect();
+      const px = ((e.clientX - box.left) / box.width) * svg.viewBox.baseVal.width;
+      let i = 0;
+      for (let k = 1; k < c.t.length; k++) if (Math.abs(c.x(k) - px) < Math.abs(c.x(i) - px)) i = k;
+      const X = c.x(i);
+      cx.setAttribute('x1', String(X));
+      cx.setAttribute('x2', String(X));
+      ca.setAttribute('cx', String(X));
+      ca.setAttribute('cy', String(c.y(c.a[i])));
+      cb.setAttribute('cx', String(X));
+      cb.setAttribute('cy', String(c.y(c.b[i])));
+      for (const p of [...parts, tip]) p.removeAttribute('hidden');
+      tip.innerHTML = `<b>${clock(Math.round(c.t[i]))}</b><span><i class="sw me"></i>Вы ${c.a[i]}</span><span><i class="sw op"></i>Соперник ${c.b[i]}</span>`;
+      const left = (X / svg.viewBox.baseVal.width) * box.width;
+      tip.style.left = `${Math.min(box.width - tip.offsetWidth, Math.max(0, left - tip.offsetWidth / 2))}px`;
+    });
   }
 
   ending(e: Ending, go: () => void): void {
@@ -310,7 +442,7 @@ export class Menu {
     return {
       copy: (b) => {
         const t = document.getElementById('nc') as HTMLTextAreaElement;
-        if (!t.value.startsWith('KRL1.')) return;
+        if (!t.value.includes('KRL1.')) return;
         t.select();
         navigator.clipboard?.writeText(t.value).then(
           () => (b.textContent = 'Скопировано'),
@@ -324,8 +456,8 @@ export class Menu {
     this.stopTrying();
     const back = () => this.main();
     this.show(
-      `<div class="book page"><h2>Бой с другом</h2><p>Игра идёт напрямую между двумя браузерами, без сервера. Один создаёт игру и отправляет другу код через любой мессенджер. Друг вставляет его и присылает обратно свой код.</p>
-      <p class="fate">В коде есть сетевой адрес вашего компьютера. Отправляйте его только тому, с кем собираетесь играть.</p>
+      `<div class="book page"><h2>Бой с другом</h2><p>Игра идёт напрямую между двумя браузерами, без сервера. Один создаёт игру и отправляет другу ссылку через любой мессенджер. Друг открывает её и присылает обратно короткий ответный код.</p>
+      <p class="fate">В ссылке и в коде есть сетевой адрес вашего компьютера. Отправляйте их только тому, с кем собираетесь играть.</p>
       <div class="acts"><button class="btn big first" data-a="host">Создать игру</button><button class="btn big" data-a="join">Подключиться по коду</button></div>
       <div class="acts"><button class="btn" data-a="tab">Две вкладки этого браузера</button><button class="btn alt" data-a="back">Назад</button></div></div>`,
       true,
@@ -340,8 +472,8 @@ export class Menu {
     const back = () => this.netMenu();
     let accept: ((code: string) => Promise<void>) | null = null;
     this.show(
-      `<div class="book page net"><h2>Создать игру</h2><div class="where">Шаг 1. Отправьте этот код другу</div><textarea id="nc" readonly rows="4">Готовлю код…</textarea><div class="acts"><button class="btn" data-a="copy">Скопировать</button></div>
-      <div class="where">Шаг 2. Вставьте код, который пришлёт друг</div><textarea id="na" rows="4" placeholder="KRL1…"></textarea><div class="net-status" id="ns"></div>
+      `<div class="book page net"><h2>Создать игру</h2><div class="where">Шаг 1. Отправьте другу эту ссылку</div><textarea id="nc" readonly rows="4">Готовлю ссылку…</textarea><div class="acts"><button class="btn" data-a="copy">Скопировать</button></div>
+      <div class="where">Шаг 2. Вставьте ответный код, который пришлёт друг</div><textarea id="na" rows="4" placeholder="KRL1…"></textarea><div class="net-status" id="ns"></div>
       <div class="acts"><button class="btn big first" data-a="ok">Подключить</button><button class="btn big alt" data-a="back">Назад</button></div></div>`,
       true,
       {
@@ -362,18 +494,18 @@ export class Menu {
         if (n !== this.attempt) return h.cancel();
         this.cancel = h.cancel;
         accept = h.accept;
-        (document.getElementById('nc') as HTMLTextAreaElement).value = h.code;
+        (document.getElementById('nc') as HTMLTextAreaElement).value = invite(h.code);
         h.link.then((l) => this.connected(n, l, 0), (e: Error) => n === this.attempt && this.status(e.message, true));
       },
       () => n === this.attempt && this.status('Браузер не дал создать соединение', true),
     );
   }
 
-  private netJoin(): void {
+  netJoin(code = ''): void {
     this.stopTrying();
     const back = () => this.netMenu();
     this.show(
-      `<div class="book page net"><h2>Подключиться</h2><div class="where">Шаг 1. Вставьте код друга</div><textarea id="no" rows="4" placeholder="KRL1…"></textarea><div class="acts"><button class="btn" data-a="answer">Получить ответный код</button></div>
+      `<div class="book page net"><h2>Подключиться</h2><div class="where">Шаг 1. Вставьте ссылку или код друга</div><textarea id="no" rows="4" placeholder="KRL1…"></textarea><div class="acts"><button class="btn" data-a="answer">Получить ответный код</button></div>
       <div class="where">Шаг 2. Отправьте этот код другу</div><textarea id="nc" readonly rows="4"></textarea><div class="acts"><button class="btn" data-a="copy">Скопировать</button></div><div class="net-status" id="ns"></div>
       <div class="acts"><button class="btn big alt first" data-a="back">Назад</button></div></div>`,
       true,
@@ -399,6 +531,104 @@ export class Menu {
         back,
       },
       back,
+    );
+    if (code) {
+      (document.getElementById('no') as HTMLTextAreaElement).value = code;
+      this.root.querySelector<HTMLElement>('[data-a="answer"]')?.click();
+    }
+  }
+
+  progress(title: string, text: string): void {
+    if (this.screen === 'progress') {
+      const p = document.getElementById('np');
+      if (p) p.textContent = text;
+      return;
+    }
+    this.show(`<div class="book page"><h2>${title}</h2><p id="np">${text}</p><div class="acts"><button class="btn big alt" data-a="menu">Выйти в меню</button></div></div>`, true, { menu: () => this.g.toMenu() });
+    this.screen = 'progress';
+  }
+
+  get lost(): boolean {
+    return this.screen === 'lost';
+  }
+
+  paste(code: string): void {
+    const t = document.getElementById('na') as HTMLTextAreaElement | null;
+    if (!t) return;
+    t.value = code;
+    this.root.querySelector<HTMLElement>('[data-a="ok"]')?.click();
+  }
+
+  netLost(): void {
+    this.stopTrying();
+    const n = this.attempt;
+    const since = performance.now();
+    let accept: ((code: string) => Promise<void>) | null = null;
+    let quitHost: (() => void) | null = null;
+    let quitJoin: (() => void) | null = null;
+    this.cancel = () => {
+      quitHost?.();
+      quitJoin?.();
+    };
+    const fail = (e: Error) => n === this.attempt && this.status(e.message, true);
+    const back = (l: Link, other: (() => void) | null) => {
+      if (n !== this.attempt) return l.close();
+      other?.();
+      this.cancel = null;
+      this.g.relink(l);
+    };
+    this.show(
+      `<div class="book page net"><h2>Связь с другом пропала</h2><p>Бой остановлен и ждёт. Отправьте другу эту ссылку. Пусть откроет её, даже если у него закрылась страница: бой восстановится.</p>
+      <textarea id="nc" readonly rows="3">Готовлю ссылку…</textarea><div class="acts"><button class="btn" data-a="copy">Скопировать</button></div>
+      <div class="where" id="nl">Вставьте ответный код друга. Если друг прислал свою ссылку, вставьте её</div><textarea id="na" rows="3" placeholder="KRL1…"></textarea><div class="net-status" id="ns"></div>
+      <div class="acts"><button class="btn big first" data-a="ok">Подключить</button><button class="btn big" data-a="win" id="nw" disabled>Засчитать победу</button><button class="btn big alt" data-a="menu">Выйти в меню</button></div></div>`,
+      true,
+      {
+        ...this.copier(),
+        ok: () => {
+          const code = pickCode((document.getElementById('na') as HTMLTextAreaElement).value);
+          if (!code) return this.status('Сначала вставьте код или ссылку друга', true);
+          this.status('Соединяюсь…');
+          kindOf(code).then((kind) => {
+            if (n !== this.attempt) return;
+            if (kind === 'answer') {
+              if (!accept) return this.status('Подождите, ссылка ещё готовится', true);
+              return accept(code).catch(fail);
+            }
+            quitJoin?.();
+            return join(code).then((j) => {
+              if (n !== this.attempt) return j.cancel();
+              quitJoin = j.cancel;
+              (document.getElementById('nc') as HTMLTextAreaElement).value = j.code;
+              const label = document.getElementById('nl');
+              if (label) label.textContent = 'Вы вставили ссылку друга. Отправьте ему код из верхнего поля: он вставит его у себя';
+              this.status('Ждём, когда друг вставит ваш код…');
+              j.link.then((l) => back(l, quitHost), fail);
+            });
+          }, fail);
+        },
+        win: () => this.g.claimWin(),
+        menu: () => this.g.toMenu(),
+      },
+    );
+    this.screen = 'lost';
+    if (this.g.net?.error) this.status(this.g.net.error, true);
+    const tick = setInterval(() => {
+      const b = document.getElementById('nw') as HTMLButtonElement | null;
+      if (this.screen !== 'lost' || n !== this.attempt || !b) return clearInterval(tick);
+      const left = Math.ceil(60 - (performance.now() - since) / 1000);
+      b.disabled = left > 0;
+      b.textContent = left > 0 ? `Засчитать победу (${left} с)` : 'Засчитать победу';
+    }, 250);
+    host().then(
+      (h) => {
+        if (n !== this.attempt) return h.cancel();
+        quitHost = h.cancel;
+        accept = h.accept;
+        (document.getElementById('nc') as HTMLTextAreaElement).value = invite(h.code);
+        h.link.then((l) => back(l, quitJoin), fail);
+      },
+      () => n === this.attempt && this.status('Браузер не дал создать соединение', true),
     );
   }
 
@@ -456,6 +686,7 @@ export class Menu {
 
   lobbyUpdate(): void {
     const s = this.g.net;
+    if (this.screen === 'lost' && s?.error) this.status(s.error, true);
     if (this.screen !== 'lobby' || !s || !document.getElementById('lg')) return;
     const set = (id: string, t: string) => {
       const el = document.getElementById(id);

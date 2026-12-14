@@ -1,8 +1,8 @@
 import type { SideId } from '../sim/types';
 import type { World } from '../sim/world';
 import { Lockstep } from './lockstep';
-import { isSide } from './wire';
-import type { Link, NetCmd, Wire } from './wire';
+import { cleanLog, cleanTurns, isSide } from './wire';
+import type { Link, NetCmd, Resume, Wire } from './wire';
 
 export const PAUSES = 3;
 
@@ -16,24 +16,52 @@ export class Session {
   error: string | null = null;
   live = true;
   game = 0;
+  seed = 1;
+  delay = 2;
   lock: Lockstep | null = null;
   paused: number | null = null;
   pauses: [number, number] = [PAUSES, PAUSES];
   onChange: () => void = () => {};
   onStart: (seed: number, delay: number, sides: [SideId, SideId]) => void = () => {};
   onChat: (who: number, s: string) => void = () => {};
-  onGone: (why: string) => void = () => {};
+  onGone: (why: string, final: boolean) => void = () => {};
+  onResume: (r: Resume) => void = () => {};
+  onBack: () => void = () => {};
   onPause: (who: number, on: boolean) => void = () => {};
   private early: Wire[] = [];
-  private readonly timer: ReturnType<typeof setInterval>;
+  private parts: string[] = [];
+  private timer: ReturnType<typeof setInterval>;
 
-  constructor(readonly link: Link, readonly me: 0 | 1, side: SideId) {
+  constructor(public link: Link, public me: number, side: SideId) {
     this.sides = me === 0 ? [side, 'city'] : ['grove', side];
-    link.onMessage = (m) => this.take(m);
-    link.onClose = () => this.gone('Связь с соперником пропала.');
-    link.send({ k: 'hi', v: BUILD });
+    this.timer = this.hook(link);
     link.send({ k: 'pick', side });
-    this.timer = setInterval(() => link.send({ k: 'ping', t: performance.now() }), 1000);
+    link.send({ k: 'where', g: 0, t: -1 });
+  }
+
+  relink(link: Link): void {
+    clearInterval(this.timer);
+    this.link = link;
+    this.live = true;
+    this.error = null;
+    this.parts = [];
+    this.timer = this.hook(link);
+    link.send({ k: 'where', g: this.game, t: this.lock ? this.lock.w.tick : -1 });
+    this.onChange();
+  }
+
+  private hook(link: Link): ReturnType<typeof setInterval> {
+    link.onMessage = (m) => this.take(m);
+    link.onClose = () => this.gone('Связь с соперником пропала.', false);
+    link.send({ k: 'hi', v: BUILD });
+    return setInterval(() => link.send({ k: 'ping', t: performance.now() }), 1000);
+  }
+
+  private big(m: Wire): void {
+    const s = JSON.stringify(m);
+    const size = 15000;
+    const n = Math.ceil(s.length / size);
+    for (let i = 0; i < n; i++) this.link.send({ k: 'part', i, n, s: s.slice(i * size, (i + 1) * size) });
   }
 
   get other(): number {
@@ -84,6 +112,8 @@ export class Session {
     if (!this.canStart()) return;
     const seed = 1 + Math.floor(Math.random() * 9);
     const delay = Math.max(2, Math.min(8, Math.ceil(((this.ping ?? 100) / 2 + 40) / 100) + 1));
+    this.seed = seed;
+    this.delay = delay;
     this.game++;
     this.link.send({ k: 'start', g: this.game, seed, delay, sides: [...this.sides] });
     this.onStart(seed, delay, [...this.sides]);
@@ -122,13 +152,19 @@ export class Session {
     if (!m || typeof m !== 'object') return;
     switch (m.k) {
       case 'hi':
-        if (m.v !== BUILD) this.error = 'У вас с соперником разные версии игры. Обновите страницу у обоих.';
+        if (m.v !== BUILD) {
+          this.error = 'У вас с соперником разные версии игры. Обновите страницу у обоих.';
+          if (this.lock) {
+            this.gone(this.error, false);
+            return;
+          }
+        }
         break;
       case 'pick':
-        if (isSide(m.side)) this.sides[this.other] = m.side;
+        if (isSide(m.side) && !this.lock) this.sides[this.other] = m.side;
         break;
       case 'ready':
-        this.ready[this.other] = m.on === true;
+        if (!this.lock) this.ready[this.other] = m.on === true;
         break;
       case 'chat': {
         const s = String(m.s).slice(0, 200);
@@ -148,8 +184,47 @@ export class Session {
         if (this.me !== 1 || !isSide(m.sides?.[0]) || !isSide(m.sides?.[1])) return;
         this.game = m.g;
         this.sides = [m.sides[0], m.sides[1]];
-        this.onStart(m.seed, Math.max(1, Math.min(10, m.delay | 0)), this.sides);
+        this.seed = m.seed;
+        this.delay = Math.max(1, Math.min(10, m.delay | 0));
+        this.onStart(m.seed, this.delay, this.sides);
         return;
+      case 'where':
+        if (!this.lock || this.lock.w.over || this.error) return;
+        if (m.t < 0) this.sendResume();
+        else if (m.g === this.game) this.lock.resend(m.t);
+        this.onBack();
+        return;
+      case 'part':
+        if (m.i === 0) this.parts = [];
+        if (m.i !== this.parts.length || typeof m.s !== 'string') return;
+        this.parts.push(m.s);
+        if (this.parts.length === m.n) {
+          const whole = this.parts.join('');
+          this.parts = [];
+          try {
+            const inner = JSON.parse(whole) as Wire;
+            if (inner.k === 'resume') this.take(inner);
+          } catch {
+            return;
+          }
+        }
+        return;
+      case 'resume': {
+        if (this.lock || this.error || (m.seat !== 0 && m.seat !== 1) || !isSide(m.sides?.[0]) || !isSide(m.sides?.[1]) || !Array.isArray(m.got)) return;
+        this.me = m.seat;
+        this.game = m.g;
+        this.seed = m.seed;
+        this.delay = Math.max(1, Math.min(10, m.delay | 0));
+        this.sides = [m.sides[0], m.sides[1]];
+        this.onResume({
+          ...m,
+          delay: this.delay,
+          log: cleanLog(m.log),
+          got: [cleanTurns(m.got[0]), cleanTurns(m.got[1])],
+          pauses: [Math.max(0, Math.min(PAUSES, m.pauses?.[0] | 0)), Math.max(0, Math.min(PAUSES, m.pauses?.[1] | 0))],
+        });
+        return;
+      }
       case 'turn':
       case 'hash':
         if (this.lock && m.g === this.game) this.lock.take(m);
@@ -166,17 +241,24 @@ export class Session {
         this.onPause(this.other, m.on === true);
         return;
       case 'bye':
-        this.gone('Соперник вышел.');
+        this.gone('Соперник вышел.', true);
         return;
     }
     this.onChange();
   }
 
-  private gone(why: string): void {
+  private sendResume(): void {
+    const lock = this.lock!;
+    const snap = lock.snapshot();
+    this.big({ k: 'resume', g: this.game, seed: this.seed, delay: this.delay, sides: [...this.sides], seat: this.other, tick: lock.w.tick, log: lock.w.log, got: snap.got, sent: snap.sent, pauses: [...this.pauses] });
+  }
+
+  private gone(why: string, final: boolean): void {
     if (!this.live) return;
     this.live = false;
+    this.paused = null;
     clearInterval(this.timer);
     this.link.close();
-    this.onGone(why);
+    this.onGone(why, final);
   }
 }

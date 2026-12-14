@@ -17,11 +17,13 @@ import { fit, panelTop } from './ui/scale';
 import type { Cmd, SideId } from './sim/types';
 import { DT } from './sim/world';
 import type { World } from './sim/world';
-import { CELL_CODES, Hud } from './ui/hud';
+import { Hud } from './ui/hud';
+import { actionOf, cellOf, keyOf, loadKeys } from './keys';
 import { Menu } from './ui/menu';
 import type { Lockstep } from './net/lockstep';
 import { BUILD, PAUSES, Session } from './net/session';
-import type { Link, NetCmd } from './net/wire';
+import type { Link, NetCmd, Resume } from './net/wire';
+import { pickCode } from './net/link';
 
 export type Mode = { t: 'amove' } | { t: 'cast'; ab: string; id: number } | { t: 'build'; def: string } | { t: 'roll' };
 
@@ -106,17 +108,46 @@ export class Game {
       if (e.code === 'Enter') this.net?.say(this.chatEl.value);
       if (e.code === 'Enter' || e.code === 'Escape') this.hideChat();
     });
+    loadKeys(this.save.keys);
     this.hud = new Hud(this, this.root);
     this.menu = new Menu(this, document.getElementById('screen')!);
     this.view.res = this.save.res;
     this.sound.volFx = this.save.fx;
     this.sound.volMusic = this.save.music;
-    this.hud.portraits = this.view.portraits([...Object.keys(UNITS), 'artem', 'diktor']);
+    const faces = [...Object.keys(UNITS), 'artem', 'diktor'];
+    const made: Record<string, string> = {};
+    this.hud.portraits = new Proxy(made, {
+      get: (c, id) => {
+        if (typeof id !== 'string' || !faces.includes(id)) return undefined;
+        c[id] ??= this.view.portraits([id])[id];
+        return c[id];
+      },
+    });
+    const fill = () => {
+      const next = faces.filter((id) => !(id in made)).slice(0, 4);
+      for (const id of next) void this.hud.portraits[id];
+      if (next.length) setTimeout(fill, 60);
+    };
+    setTimeout(fill, 1500);
     this.resize();
     window.addEventListener('resize', () => this.resize());
     this.wire();
     this.toMenu();
+    this.fromLink();
+    window.addEventListener('hashchange', () => this.fromLink());
     requestAnimationFrame((t) => this.frame(t));
+  }
+
+  private fromLink(): void {
+    const code = location.hash.startsWith('#join=') ? pickCode(location.hash) : null;
+    if (!code) return;
+    history.replaceState(null, '', location.pathname + location.search);
+    if (this.menu.lost) {
+      this.menu.paste(code);
+      return;
+    }
+    if (!this.demo) this.toMenu();
+    this.menu.netJoin(code);
   }
 
   resize(): void {
@@ -243,7 +274,11 @@ export class Game {
     s.onChat = (who, t) => {
       if (this.online && !this.demo) this.hud.note(`${who === s.me ? 'Вы' : 'Соперник'}: ${t}`, false);
     };
-    s.onGone = (why) => this.netGone(why);
+    s.onGone = (why, final) => this.netGone(why, final);
+    s.onResume = (r) => void this.resume(r);
+    s.onBack = () => {
+      if (this.online && !this.demo) this.hud.note('Друг снова в бою', false);
+    };
     s.onPause = (who, on) => {
       if (!this.online || this.demo) return;
       if (who !== s.me) this.hud.note(on ? 'Соперник поставил паузу' : 'Соперник снял паузу', false);
@@ -260,11 +295,39 @@ export class Game {
     if (!s) return;
     const { w } = skirmish(sides[0], sides[1], 1, seed, false, true);
     w.me = s.me;
+    this.launch(s, w, delay, sides);
+  }
+
+  private async resume(r: Resume): Promise<void> {
+    const s = this.net;
+    if (!s) return;
+    const { w } = skirmish(r.sides[0], r.sides[1], 1, r.seed, false, true);
+    w.me = r.seat;
+    this.menu.progress('Возвращаюсь в бой', 'Пересчитываю всё, что было без вас…');
+    let i = 0;
+    while (w.tick < r.tick && !w.over) {
+      const stop = Math.min(r.tick, w.tick + 300);
+      while (w.tick < stop) {
+        while (i < r.log.length && r.log[i].k <= w.tick) w.exec(r.log[i++]);
+        w.step();
+      }
+      w.events.length = 0;
+      this.menu.progress('Возвращаюсь в бой', `Пересчитываю всё, что было без вас… ${Math.floor((w.tick / Math.max(1, r.tick)) * 100)}%`);
+      await new Promise((done) => setTimeout(done, 0));
+      if (this.net !== s || !s.live) return;
+    }
+    this.launch(s, w, r.delay, r.sides);
+    s.pauses = r.pauses;
+    this.lock?.restore(r.got, r.sent);
+    this.hud.note('Вы снова в бою', false);
+  }
+
+  private launch(s: Session, w: World, delay: number, sides: [SideId, SideId]): void {
     this.demo = false;
     this.mission = null;
     this.started = { kind: 'net', def: null, sides };
     this.view.load(w, 'forest');
-    const at = s.me === 0 ? 16 : 68;
+    const at = w.me === 0 ? 16 : 68;
     this.enter(w, at, at);
     this.lock = s.begin(w, delay, (c, r) => this.report(c, r));
     this.sound.setTheme('forest');
@@ -326,12 +389,34 @@ export class Game {
     this.menu.netEnd('Партии разошлись', `У вас и у соперника миры перестали совпадать на ${Math.floor(t / 20)}-й секунде. Это ошибка игры, а не чья-то вина. Запись боя сохранена в браузере.`);
   }
 
-  private netGone(why: string): void {
+  private netGone(why: string, final: boolean): void {
     const w = this.world;
     if (this.online && w && !this.demo && !w.over && this.lock) {
-      this.stopNet();
-      w.finish(w.me === HUMAN, `${why} Бой окончен.`);
+      if (final) {
+        this.stopNet();
+        w.finish(w.me === HUMAN, `${why} Бой окончен.`);
+      } else {
+        this.hideChat();
+        this.menu.netLost();
+      }
     } else this.menu.lobbyUpdate();
+  }
+
+  relink(link: Link): void {
+    const s = this.net;
+    if (!s) return link.close();
+    s.relink(link);
+    this.menu.close();
+    this.pumpAt = performance.now();
+    this.stallAt = 0;
+    this.hud.note('Связь восстановлена', false);
+  }
+
+  claimWin(): void {
+    const w = this.world;
+    if (!w || w.over || !this.online) return;
+    this.stopNet();
+    w.finish(w.me === HUMAN, 'Соперник не вернулся. Бой окончен.');
   }
 
   private report(c: NetCmd, r: string | null): void {
@@ -627,7 +712,8 @@ export class Game {
       if (live()) this.view.dist *= e.deltaY > 0 ? 1.08 : 0.93;
     }, { passive: false });
     window.addEventListener('keydown', (e) => {
-      if (e.code.startsWith('Arrow')) this.keys.add(e.code);
+      const cam = actionOf(e.code);
+      if (cam === 'up' || cam === 'down' || cam === 'left' || cam === 'right') this.keys.add(e.code);
       if (this.menu.open) {
         if (e.code === 'Escape') this.menu.escape();
         return;
@@ -659,19 +745,19 @@ export class Game {
       return;
     }
     if (e.ctrlKey || e.metaKey) return;
-    switch (e.code) {
-      case 'Escape':
-        if (this.mode) this.mode = null;
-        else if (this.sel.size) this.sel.clear();
-        else this.pauseMenu();
-        return;
-      case 'F10':
-      case 'KeyP':
+    if (e.code === 'Escape') {
+      if (this.mode) this.mode = null;
+      else if (this.sel.size) this.sel.clear();
+      else this.pauseMenu();
+      return;
+    }
+    switch (actionOf(e.code)) {
+      case 'pause':
         e.preventDefault();
         if (this.online) this.togglePause();
         else this.pauseMenu();
         return;
-      case 'Space': {
+      case 'hero': {
         e.preventDefault();
         if (this.hud.talking) this.hud.skip();
         else {
@@ -680,23 +766,21 @@ export class Game {
         }
         return;
       }
-      case 'Tab':
+      case 'tab':
         e.preventDefault();
         this.tab++;
         return;
-      case 'Enter':
-      case 'NumpadEnter':
+      case 'chat':
         if (this.online) {
           e.preventDefault();
           this.openChat();
         }
         return;
-      case 'Period':
-      case 'Slash':
+      case 'idle':
         this.nextIdle();
         return;
     }
-    const i = CELL_CODES.indexOf(e.code);
+    const i = cellOf(e.code);
     if (i < 0) return;
     if (e.shiftKey && this.hud.cells[i]?.plus) this.hud.cells[i]!.plus!();
     else this.hud.press(i);
@@ -859,7 +943,7 @@ export class Game {
     this.events();
     const wait = this.stallAt ? (performance.now() - this.stallAt) / 1000 : 0;
     const s = this.net;
-    this.waitEl.hidden = !held && wait < 0.5;
+    this.waitEl.hidden = this.menu.open || (!held && wait < 0.5);
     if (held && s) this.waitEl.textContent = `Пауза: ${s.paused === s.me ? 'поставили вы' : 'поставил соперник'}. P — продолжить. У вас осталось пауз: ${s.pauses[s.me]} из ${PAUSES}`;
     else if (wait >= 0.5) this.waitEl.textContent = `Соперник думает… ${Math.floor(wait)} с`;
     if (this.demo) {
@@ -895,10 +979,10 @@ export class Game {
   private scroll(dt: number): void {
     let dx = 0;
     let dy = 0;
-    if (this.keys.has('ArrowLeft')) dx--;
-    if (this.keys.has('ArrowRight')) dx++;
-    if (this.keys.has('ArrowUp')) dy--;
-    if (this.keys.has('ArrowDown')) dy++;
+    if (this.keys.has(keyOf('left'))) dx--;
+    if (this.keys.has(keyOf('right'))) dx++;
+    if (this.keys.has(keyOf('up'))) dy--;
+    if (this.keys.has(keyOf('down'))) dy++;
     if (this.save.edge && this.mouse.in && document.hasFocus() && !this.drag?.on) {
       const { x, y } = this.mouse;
       if (x <= 4) dx--;

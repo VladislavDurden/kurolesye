@@ -23,16 +23,28 @@ const pipe = async (data: Uint8Array, stream: CompressionStream | DecompressionS
 
 const encode = async (d: RTCSessionDescriptionInit): Promise<string> => PREFIX + toB64(await pipe(new TextEncoder().encode(JSON.stringify({ t: d.type, s: d.sdp })), new CompressionStream('deflate-raw')));
 
-const decode = async (code: string, want: RTCSdpType): Promise<RTCSessionDescriptionInit> => {
-  const s = code.replace(/\s+/g, '');
-  if (!s.startsWith(PREFIX)) throw new Error('Это не код Куролесья');
+export const pickCode = (text: string): string | null => /KRL1\.[A-Za-z0-9_-]+/.exec(text.replace(/\s+/g, ''))?.[0] ?? null;
+
+export const invite = (code: string): string => `${location.origin}${location.pathname}#join=${code}`;
+
+const read = async (text: string): Promise<{ t: string; s: string }> => {
+  const s = pickCode(text);
+  if (!s) throw new Error('Это не код Куролесья');
   let o: { t?: string; s?: string };
   try {
     o = JSON.parse(new TextDecoder().decode(await pipe(fromB64(s.slice(PREFIX.length)), new DecompressionStream('deflate-raw'))));
   } catch {
     throw new Error('Код повреждён: скопируйте его целиком');
   }
-  if (o.t !== want || typeof o.s !== 'string') throw new Error(want === 'offer' ? 'Это ответный код. Нужен код того, кто создал игру' : 'Это код создателя игры. Нужен ответный код друга');
+  if ((o.t !== 'offer' && o.t !== 'answer') || typeof o.s !== 'string') throw new Error('Код повреждён: скопируйте его целиком');
+  return { t: o.t, s: o.s };
+};
+
+export const kindOf = async (text: string): Promise<'offer' | 'answer'> => (await read(text)).t as 'offer' | 'answer';
+
+const decode = async (code: string, want: RTCSdpType): Promise<RTCSessionDescriptionInit> => {
+  const o = await read(code);
+  if (o.t !== want) throw new Error(want === 'offer' ? 'Это ответный код. Нужна ссылка или код того, кто создал игру' : 'Это ссылка создателя игры. Нужен ответный код друга');
   return { type: want, sdp: o.s };
 };
 

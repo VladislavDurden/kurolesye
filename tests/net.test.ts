@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { skirmish } from '../src/data/missions';
 import { atan2, cos, hypot, sin } from '../src/sim/fmath';
+import { replay } from '../src/sim/replay';
 import { Lockstep } from '../src/net/lockstep';
 import { PAUSES, Session } from '../src/net/session';
 import { clean } from '../src/net/wire';
@@ -31,13 +32,15 @@ const pair = (seed: number, delay: number, lag: (r: Rng) => number) => {
   const r = new Rng(seed * 13);
   let now = 0;
   const peers: Peer[] = [];
-  for (const me of [0, 1]) {
+  const net = { cut: false };
+  const make = (me: number): Peer => {
     const { w } = skirmish('grove', 'circus', 1, seed, false, true);
     w.me = me;
     const p: Peer = { w, lock: null!, inbox: [], errs: [] };
-    p.lock = new Lockstep(w, me, delay, (m) => peers[1 - me].inbox.push({ at: now + lag(r), m: m as Wire }), (_c, e) => e && p.errs.push(e));
-    peers.push(p);
-  }
+    p.lock = new Lockstep(w, me, delay, (m) => !net.cut && peers[1 - me].inbox.push({ at: now + lag(r), m: m as Wire }), (_c, e) => e && p.errs.push(e));
+    return p;
+  };
+  for (const me of [0, 1]) peers.push(make(me));
   const pump = (speed: [number, number]) => {
     now++;
     for (const [i, p] of peers.entries()) {
@@ -49,7 +52,7 @@ const pair = (seed: number, delay: number, lag: (r: Rng) => number) => {
       }
     }
   };
-  return { peers, pump, r };
+  return { peers, pump, r, net, make };
 };
 
 const orders = (p: Peer, r: Rng): NetCmd | null => {
@@ -109,6 +112,59 @@ describe('шаговая синхронизация', () => {
     peers[1].w.players[0].kuk += 5;
     for (let i = 0; i < 60; i++) pump([1, 1]);
     expect(peers[0].lock.desync ?? peers[1].lock.desync).not.toBeNull();
+  });
+
+  const play = (h: ReturnType<typeof pair>, until: number) => {
+    while (Math.min(h.peers[0].w.tick, h.peers[1].w.tick) < until) {
+      for (const p of h.peers) if (h.r.next() < 0.05) {
+        const c = orders(p, h.r);
+        if (c) p.lock.queue(c);
+      }
+      h.pump([1 + h.r.int(2), 1 + h.r.int(2)]);
+    }
+  };
+
+  const same = (h: ReturnType<typeof pair>) => {
+    const [a, b] = h.peers.map((p) => p.w);
+    for (let i = 0; i < 40; i++) h.pump([0, 0]);
+    while (a.tick < b.tick) h.pump([1, 0]);
+    while (b.tick < a.tick) h.pump([0, 1]);
+    expect(h.peers[0].lock.desync ?? h.peers[1].lock.desync).toBeNull();
+    expect(a.tick).toBe(b.tick);
+    expect(a.digest()).toBe(b.digest());
+  };
+
+  it('вернувшийся без мира пересобирает бой и идёт дальше вровень', () => {
+    const h = pair(7, 3, (q) => 1 + q.int(4));
+    play(h, 900);
+    h.net.cut = true;
+    for (let i = 0; i < 60; i++) h.pump([2, 0]);
+    h.net.cut = false;
+    const old = h.peers[0];
+    const fresh = h.make(1);
+    const snap = old.lock.snapshot();
+    replay(fresh.w, old.w.log, old.w.tick);
+    expect(fresh.w.tick).toBe(old.w.tick);
+    fresh.lock.restore([snap.got[0], snap.got[1]], snap.sent);
+    h.peers[1] = fresh;
+    old.inbox = [];
+    play(h, 2400);
+    same(h);
+    expect(fresh.w.log.length).toBeGreaterThan(30);
+  });
+
+  it('если связь рвётся у обоих, пропавшие шаги досылаются', () => {
+    const h = pair(8, 2, (q) => 1 + q.int(3));
+    play(h, 700);
+    h.net.cut = true;
+    for (const p of h.peers) p.lock.queue({ t: 'halt', ids: [] });
+    for (let i = 0; i < 40; i++) h.pump([2, 2]);
+    h.net.cut = false;
+    for (const p of h.peers) p.inbox = [];
+    h.peers[0].lock.resend(h.peers[1].w.tick);
+    h.peers[1].lock.resend(h.peers[0].w.tick);
+    play(h, 2000);
+    same(h);
   });
 
   it('чужие команды проходят через фильтр', () => {

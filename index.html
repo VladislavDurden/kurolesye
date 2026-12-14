@@ -5,8 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Куролесье: Бобыли и Кукичи</title>
     <link rel="icon" href="data:," />
+    <style>
+      html, body { margin: 0; background: #14121f; }
+      #boot { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: #14121f; color: #f3cf6b; font: 700 48px Georgia, 'PT Serif', serif; z-index: 100; }
+      #boot small { color: #9db3b0; font: italic 18px Georgia, 'PT Serif', serif; }
+    </style>
   </head>
   <body>
+    <div id="boot">Куролесье<small>Загрузка…</small></div>
     <canvas id="view"></canvas>
     <canvas id="over"></canvas>
     <div id="hud" hidden></div>
