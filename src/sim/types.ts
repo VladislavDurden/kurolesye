@@ -273,7 +273,7 @@ export interface Player {
   manual: boolean;
 }
 
-export type CmdKind = 'fork' | 'smart' | 'move' | 'amove' | 'halt' | 'hold' | 'build' | 'train' | 'cancel' | 'scrap' | 'buy' | 'recruit' | 'item' | 'learn' | 'thank' | 'cast' | 'sit' | 'call' | 'feast';
+export type CmdKind = 'fork' | 'smart' | 'move' | 'amove' | 'halt' | 'hold' | 'build' | 'train' | 'cancel' | 'scrap' | 'buy' | 'recruit' | 'item' | 'learn' | 'thank' | 'cast' | 'sit' | 'call' | 'feast' | 'yield';
 
 export interface Cmd {
   t: CmdKind;

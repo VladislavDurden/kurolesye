@@ -3,6 +3,7 @@ import { Ai } from '../../sim/ai';
 import { T } from '../../sim/grid';
 import { Painter } from '../../sim/painter';
 import { CALM, FOE, HUMAN, WILD } from '../../sim/types';
+import { hypot } from '../../sim/fmath';
 
 const field = (seed: number, w: number, h: number, keep: [number, number, number][], trees = 50): Painter => {
   const p = new Painter(w, h, T.grass, seed);
@@ -407,7 +408,7 @@ export const m8: MissionDef = {
     ['s2', (m) => m.within(31, 14, 3), (m) => m.say('akaky', 'Эта показывает на юг. И блестит, как новая.')],
     ['trap1', (m) => m.within(28, 47, 4), (m) => m.talk([['rudessa', 'Тупик. Здесь вилки заканчиваются и начинаются ложки.'], ['akaky', 'Там жаба. Я её вижу и почему-то стою. Раньше бы уже бежал.']])],
     ['puddle', (m) => m.within(32, 25, 4), (m) => m.say('rudessa', 'Там в грязи кто-то лежит и блестит. Лужи так не умеют.')],
-    ['zhele', (m) => m.within(33, 31, 3.2) && !m.w.list.some((e) => !e.dead && !e.kok && e.owner === WILD && e.isUnit && Math.hypot(e.x - 33, e.y - 30) < 6), (m) => {
+    ['zhele', (m) => m.within(33, 31, 3.2) && !m.w.list.some((e) => !e.dead && !e.kok && e.owner === WILD && e.isUnit && hypot(e.x - 33, e.y - 30) < 6), (m) => {
       const z = m.w.tagged('zhele')[0];
       if (!z) return;
       z.owner = HUMAN;

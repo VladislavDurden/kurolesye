@@ -13,12 +13,12 @@ import { bonus, m10, m9 } from './c';
 export const MISSIONS: readonly MissionDef[] = [m1, m2, m3, m4, m5, m6, m7, m8, m9, m10];
 export const BONUS = bonus;
 
-export const skirmish = (a: SideId, b: SideId, diff: number, seed = 5, bots = false): { w: World; start: { x: number; y: number } } => {
+export const skirmish = (a: SideId, b: SideId, diff: number, seed = 5, bots = false, net = false): { w: World; start: { x: number; y: number } } => {
   const p = new Painter(84, 84, T.grass, seed * 31 + 7);
   p.border(3, T.tree).scatter(T.tree, 52, 1, 2.7, [[14, 14, 13], [26, 46, 5], [42, 42, 6]]).scatter(T.rock, 12, 0.8, 1.6, [[14, 14, 13], [42, 42, 6]]);
   p.disc(14, 14, 11, T.grass).road([[14, 14], [28, 28], [42, 42]], 1.5, T.path, [T.grass, T.tree, T.rock]).disc(54, 24, 3, T.water, 0.6).disc(20, 40, 4.5, T.grass).disc(50, 8, 4, T.grass).mirror();
   const w = new World({ w: 84, h: 84, terrain: p.t, seed, sides: [a, b], fog: !bots });
-  w.diff = diff;
+  w.diff = net ? 1 : diff;
   w.rules.cycle = true;
   w.rules.ono = true;
   w.rules.skirmish = true;
@@ -51,7 +51,8 @@ export const skirmish = (a: SideId, b: SideId, diff: number, seed = 5, bots = fa
   w.spawn('koksha', CALM, 50, 34);
   w.spawn('frog', CALM, 54, 27.5);
   w.spawn('frog', CALM, 30, 56.5);
-  w.ais.push(new Ai(w, FOE, { level: diff }));
+  if (net) w.players[FOE].manual = true;
+  else w.ais.push(new Ai(w, FOE, { level: diff }));
   if (bots) w.ais.push(new Ai(w, HUMAN, { level: 1 }));
   return { w, start: { x: 16, y: 16 } };
 };

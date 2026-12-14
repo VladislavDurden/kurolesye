@@ -1,5 +1,6 @@
 import { T } from './grid';
 import { Rng } from './rng';
+import { hypot } from './fmath';
 
 export type Pt = [number, number];
 
@@ -23,7 +24,7 @@ export class Painter {
   disc(x: number, y: number, r: number, t: number, jag = 0.6, only?: number[]): this {
     for (let cy = Math.floor(y - r - 1); cy <= y + r + 1; cy++)
       for (let cx = Math.floor(x - r - 1); cx <= x + r + 1; cx++) {
-        const d = Math.hypot(cx + 0.5 - x, cy + 0.5 - y);
+        const d = hypot(cx + 0.5 - x, cy + 0.5 - y);
         if (d > r + (this.rng.next() - 0.5) * jag * 2) continue;
         if (only && !only.includes(this.at(cx, cy))) continue;
         this.put(cx, cy, t);
@@ -35,7 +36,7 @@ export class Painter {
     for (let i = 0; i + 1 < pts.length; i++) {
       const [ax, ay] = pts[i];
       const [bx, by] = pts[i + 1];
-      const n = Math.ceil(Math.hypot(bx - ax, by - ay) / 0.7);
+      const n = Math.ceil(hypot(bx - ax, by - ay) / 0.7);
       for (let k = 0; k <= n; k++) this.disc(ax + ((bx - ax) * k) / n, ay + ((by - ay) * k) / n, r, t, jag, only);
     }
     return this;
@@ -59,7 +60,7 @@ export class Painter {
     for (let i = 0; i < n; i++) {
       const x = this.rng.range(3, this.w - 3);
       const y = this.rng.range(3, this.h - 3);
-      if (keep.some(([kx, ky, kr]) => Math.hypot(kx - x, ky - y) < kr)) continue;
+      if (keep.some(([kx, ky, kr]) => hypot(kx - x, ky - y) < kr)) continue;
       this.disc(x, y, this.rng.range(r0, r1), t, 0.7, only);
     }
     return this;

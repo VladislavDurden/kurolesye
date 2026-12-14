@@ -8,6 +8,7 @@ import { Grid, T } from './grid';
 import { Rng } from './rng';
 import { CALM, FOE, HUMAN, WILD, val } from './types';
 import type { AbilityDef, Cmd, Cost, Effect, Ev, Fork, Grow, HeroSave, Logged, Num, Order, Player, Res, SideId, Trait } from './types';
+import { atan2, cos, hypot, sin } from './fmath';
 
 export const DT = 0.05;
 export const LEVELS = [0, 120, 300, 540, 840, 1200, 1620, 2100, 2640, 3240];
@@ -91,6 +92,7 @@ export class World {
   ais: { update(): void }[] = [];
   scenario: Scenario | null = null;
   diff = 1;
+  me = HUMAN;
   over: null | 'win' | 'lose' = null;
   night = false;
   dayT = 0;
@@ -163,9 +165,9 @@ export class World {
       const h = b.def.size / 2;
       const dx = Math.max(0, Math.abs(a.x - b.x) - h);
       const dy = Math.max(0, Math.abs(a.y - b.y) - h);
-      return Math.hypot(dx, dy) - a.def.radius;
+      return hypot(dx, dy) - a.def.radius;
     }
-    return Math.hypot(a.x - b.x, a.y - b.y) - a.def.radius - b.def.radius;
+    return hypot(a.x - b.x, a.y - b.y) - a.def.radius - b.def.radius;
   }
 
   spawn(defId: string, owner: number, x: number, y: number, o: Partial<Entity> = {}): Entity {
@@ -222,7 +224,7 @@ export class World {
       for (let cx = x0; cx <= x1; cx++)
         for (const e of this.cells[cy * this.cw + cx]) {
           if (e.dead) continue;
-          const d = Math.hypot(e.x - x, e.y - y);
+          const d = hypot(e.x - x, e.y - y);
           if (d <= r + (e.def.size ? e.def.radius : 0)) fn(e, d);
         }
   }
@@ -265,13 +267,13 @@ export class World {
 
   private refresh(): void {
     if (!this.useFog) return;
-    if (this.players[HUMAN].reveal > this.tick) {
+    if (this.players[this.me].reveal > this.tick) {
       this.fog.all();
       return;
     }
     this.fog.fade();
     for (const e of this.list) {
-      if (e.dead || (e.owner !== HUMAN && e.owner !== 4)) continue;
+      if (e.dead || this.players[e.owner].team !== this.players[this.me].team) continue;
       const s = e.def.sight * (this.night ? 0.7 : 1) * (e.built < 1 ? 0.5 : 1);
       if (s > 0) this.fog.look(e.x, e.y, s);
     }
@@ -304,8 +306,8 @@ export class World {
   callOno(x: number, y: number): void {
     if (!this.rules.ono || this.night || this.ono) return;
     const a = this.rng.range(0, 6.28);
-    const ox = x + Math.cos(a) * 14;
-    const oy = y + Math.sin(a) * 14;
+    const ox = x + cos(a) * 14;
+    const oy = y + sin(a) * 14;
     this.ono = { x: ox, y: oy, tx: x, ty: y, until: this.tick + 20 * 18 };
   }
 
@@ -325,19 +327,19 @@ export class World {
       let best = 16;
       for (const e of this.list) {
         if (e.dead || !this.isOffender(e)) continue;
-        const d = Math.hypot(e.x - o.x, e.y - o.y);
+        const d = hypot(e.x - o.x, e.y - o.y);
         if (d < best) {
           best = d;
           o.tx = e.x;
           o.ty = e.y;
         }
       }
-      if (best === 16 && Math.hypot(o.tx - o.x, o.ty - o.y) < 1) {
+      if (best === 16 && hypot(o.tx - o.x, o.ty - o.y) < 1) {
         o.tx = this.rng.range(6, w - 6);
         o.ty = this.rng.range(6, h - 6);
       }
     }
-    const d = Math.hypot(o.tx - o.x, o.ty - o.y);
+    const d = hypot(o.tx - o.x, o.ty - o.y);
     if (d > 0.1) {
       const s = Math.min(d, 3.1 * DT);
       o.x += ((o.tx - o.x) / d) * s;
@@ -399,7 +401,7 @@ export class World {
     if (this.rules.noPairs || e.buff('split')) return -1;
     const p = this.get(e.pair);
     if (!p) return -1;
-    return Math.hypot(p.x - e.x, p.y - e.y) < 7 ? 1 : 0;
+    return hypot(p.x - e.x, p.y - e.y) < 7 ? 1 : 0;
   }
 
   power(e: Entity): number {
@@ -537,7 +539,7 @@ export class World {
       case 'follow': {
         const t = this.get(o.id);
         if (!t) return this.done(e);
-        if (Math.hypot(t.x - e.x, t.y - e.y) > 1.8) this.go(e, t.x, t.y, m);
+        if (hypot(t.x - e.x, t.y - e.y) > 1.8) this.go(e, t.x, t.y, m);
         return;
       }
       case 'amove': {
@@ -624,7 +626,7 @@ export class World {
         if (o.id && !t) return this.done(e);
         const x = t ? t.x : o.x;
         const y = t ? t.y : o.y;
-        if (Math.hypot(x - e.x, y - e.y) > (a.range ?? 6) + (t?.def.radius ?? 0)) {
+        if (hypot(x - e.x, y - e.y) > (a.range ?? 6) + (t?.def.radius ?? 0)) {
           if (this.go(e, x, y, m)) this.done(e);
           return;
         }
@@ -635,14 +637,14 @@ export class World {
   }
 
   private look(e: Entity, x: number, y: number): void {
-    e.face = Math.atan2(x - e.x, y - e.y);
+    e.face = atan2(x - e.x, y - e.y);
   }
 
   private idle(e: Entity, m: Mods): void {
     const a = e.def.attack;
     if (!a || e.passive || e.def.worker || m.disarm) return;
     const leash = e.owner === WILD ? 13 : 9;
-    const away = Math.hypot(e.x - e.homeX, e.y - e.homeY);
+    const away = hypot(e.x - e.homeX, e.y - e.homeY);
     const t = away < leash ? this.seek(e) : null;
     if (t) {
       e.chased = true;
@@ -662,7 +664,7 @@ export class World {
   private seek(e: Entity): Entity | null {
     const cur = e.target ? this.get(e.target) : undefined;
     const reach = Math.max(6.5, (e.def.attack?.range ?? 0) + 1.5);
-    if (this.valid(e, cur) && cur.isUnit && Math.hypot(cur.x - e.x, cur.y - e.y) < reach + 3) return cur;
+    if (this.valid(e, cur) && cur.isUnit && hypot(cur.x - e.x, cur.y - e.y) < reach + 3) return cur;
     if ((this.tick + e.id) % 6 !== 0) return this.valid(e, cur) ? cur : null;
     let best: Entity | null = null;
     let score = Infinity;
@@ -749,7 +751,7 @@ export class World {
     t.hitAt = this.tick;
     if (t.buffs.length) t.buffs = t.buffs.filter((b) => !BUFFS[b.id].wakes);
     this.emit({ t: 'hit', id: t.id, x: t.x, y: t.y, n });
-    if (t.owner === HUMAN && src && this.tick - (this.alarmAt[t.owner] ?? -999) > 240) {
+    if (this.players[t.owner].manual && src && this.tick - (this.alarmAt[t.owner] ?? -999) > 240) {
       this.alarmAt[t.owner] = this.tick;
       this.emit({ t: 'alarm', owner: t.owner, x: t.x, y: t.y });
     }
@@ -895,14 +897,14 @@ export class World {
     let dy = e.y - b.y;
     if (BUFFS[b.id].lost) {
       const a = e.id * 2.4 + Math.floor(this.tick / 14) * 1.9;
-      dx = Math.cos(a);
-      dy = Math.sin(a);
+      dx = cos(a);
+      dy = sin(a);
     }
-    const l = Math.hypot(dx, dy) || 1;
+    const l = hypot(dx, dy) || 1;
     const s = (e.def.speed ?? 3) * m.speed * 1.2 * DT;
     for (const turn of [0, 0.7, -0.7, 1.5, -1.5]) {
-      const c = Math.cos(turn);
-      const n = Math.sin(turn);
+      const c = cos(turn);
+      const n = sin(turn);
       const nx = e.x + ((dx * c - dy * n) / l) * s;
       const ny = e.y + ((dx * n + dy * c) / l) * s;
       if (this.passable(e, nx, ny)) {
@@ -925,9 +927,9 @@ export class World {
   }
 
   private go(e: Entity, x: number, y: number, m: Mods): boolean {
-    const d = Math.hypot(x - e.x, y - e.y);
+    const d = hypot(x - e.x, y - e.y);
     if (d < 0.12) return true;
-    const shift = e.path ? Math.hypot(e.gx - x, e.gy - y) : 99;
+    const shift = e.path ? hypot(e.gx - x, e.gy - y) : 99;
     if (!e.path || (shift > 0.9 && this.tick >= e.repath)) {
       if (this.tick < e.repath) return false;
       if (e.def.fly) e.path = [x, y];
@@ -950,8 +952,8 @@ export class World {
       const wy = e.path[e.pi + 1];
       const dx = wx - e.x;
       const dy = wy - e.y;
-      const l = Math.hypot(dx, dy);
-      if (l > 0.02) e.face = Math.atan2(dx, dy);
+      const l = hypot(dx, dy);
+      if (l > 0.02) e.face = atan2(dx, dy);
       if (l <= left) {
         e.x = wx;
         e.y = wy;
@@ -973,7 +975,7 @@ export class World {
     e.moving = true;
     e.movedAt = this.tick;
     if ((this.tick + e.id) % 14 === 0) {
-      if (Math.hypot(e.x - e.sx, e.y - e.sy) < 0.3) e.stuck++;
+      if (hypot(e.x - e.sx, e.y - e.sy) < 0.3) e.stuck++;
       else e.stuck = 0;
       e.sx = e.x;
       e.sy = e.y;
@@ -998,14 +1000,14 @@ export class World {
         const dx = b.x - a.x;
         const dy = b.y - a.y;
         const min = a.def.radius + b.def.radius;
-        let d = Math.hypot(dx, dy);
+        let d = hypot(dx, dy);
         if (d >= min) return;
         let ux = dx / d;
         let uy = dy / d;
         if (d < 0.001) {
           const ang = (a.id * 37 + b.id * 91) % 6.28;
-          ux = Math.cos(ang);
-          uy = Math.sin(ang);
+          ux = cos(ang);
+          uy = sin(ang);
           d = 0;
         }
         const push = (min - d) * 0.5;
@@ -1037,7 +1039,7 @@ export class World {
         s.id = 0;
         continue;
       }
-      const d = Math.hypot(t.x - s.x, t.y - s.y);
+      const d = hypot(t.x - s.x, t.y - s.y);
       const step = 13 * DT;
       if (d <= step + t.def.radius * 0.5) {
         const src = this.byId.get(s.src) ?? null;
@@ -1082,7 +1084,7 @@ export class World {
     }
     const m = this.mods(e);
     if (e.work === 0) {
-      if (this.go(e, e.homeX, e.homeY, m) || Math.hypot(e.homeX - e.x, e.homeY - e.y) < 3) {
+      if (this.go(e, e.homeX, e.homeY, m) || hypot(e.homeX - e.x, e.homeY - e.y) < 3) {
         e.work = 1;
         e.path = null;
       }
@@ -1109,7 +1111,7 @@ export class World {
       let bd = Infinity;
       for (const b of this.list) {
         if (b.dead || b.owner !== e.owner || !b.def.drop || b.built < 1 || b.rolling) continue;
-        const d = Math.hypot(b.x - e.x, b.y - e.y);
+        const d = hypot(b.x - e.x, b.y - e.y);
         if (d < bd) {
           bd = d;
           best = b;
@@ -1159,7 +1161,7 @@ export class World {
   office(owner: number, x = 0, y = 0): Entity | undefined {
     return this.mine(owner)
       .filter((e) => e.has('office') && e.built >= 1)
-      .sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
+      .sort((a, b) => hypot(a.x - x, a.y - y) - hypot(b.x - x, b.y - y))[0];
   }
 
   staff(hall: Entity): Entity[] {
@@ -1231,6 +1233,9 @@ export class World {
         return one ? this.callIn(one) : null;
       case 'feast':
         return this.feast(c.o);
+      case 'yield':
+        if (this.rules.skirmish) this.finish(c.o !== HUMAN, c.o === HUMAN ? 'Вы сдались.' : 'Соперник сдался.');
+        return null;
     }
   }
 
@@ -1247,7 +1252,10 @@ export class World {
       mix(e.hp);
       mix(e.owner);
       mix(e.orders.length);
+      mix(e.mana);
+      mix(e.xp);
     }
+    mix(this.rng.state);
     for (const p of this.players) {
       mix(p.kuk);
       mix(p.pyl);
@@ -1268,7 +1276,7 @@ export class World {
   callIn(hall: Entity): string | null {
     const free = this.mine(hall.owner)
       .filter((e) => e.def.worker && (!e.orders.length || e.orders[0].t === 'gather'))
-      .sort((a, b) => Number(!!a.carry) - Number(!!b.carry) || Math.hypot(a.x - hall.x, a.y - hall.y) - Math.hypot(b.x - hall.x, b.y - hall.y))[0];
+      .sort((a, b) => Number(!!a.carry) - Number(!!b.carry) || hypot(a.x - hall.x, a.y - hall.y) - hypot(b.x - hall.x, b.y - hall.y))[0];
     return free ? this.sit(free) : 'Свободных батраканов нет';
   }
 
@@ -1313,11 +1321,11 @@ export class World {
     }
     const x = hall.x + DESKS[e.seat][0];
     const y = hall.y + DESKS[e.seat][1];
-    if (Math.hypot(x - e.x, y - e.y) > 0.15) {
+    if (hypot(x - e.x, y - e.y) > 0.15) {
       e.desk = false;
       e.work = 0;
       const end = this.go(e, x, y, m);
-      if (!end || Math.hypot(x - e.x, y - e.y) > 0.9) {
+      if (!end || hypot(x - e.x, y - e.y) > 0.9) {
         if (end) e.path = null;
         return;
       }
@@ -1373,7 +1381,7 @@ export class World {
         for (const e of us) {
           const c = e.orders[0];
           if (c && c.t !== 'paper' && c.t !== 'gather') continue;
-          const s = shops.sort((a, b) => Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y))[0];
+          const s = shops.sort((a, b) => hypot(a.x - e.x, a.y - e.y) - hypot(b.x - e.x, b.y - e.y))[0];
           e.orders.unshift({ t: 'swap', id: s.id });
           e.path = null;
           e.repath = 0;
@@ -1391,7 +1399,7 @@ export class World {
     let bd = max;
     for (const n of this.list) {
       if (n.dead || n.def.res !== res || n.amount <= 0) continue;
-      const d = Math.hypot(n.x - x, n.y - y);
+      const d = hypot(n.x - x, n.y - y);
       if (d < bd) {
         bd = d;
         best = n;
@@ -1465,7 +1473,7 @@ export class World {
     const out: Entity[] = [];
     const ax = b.rally ? b.rally.x - b.x : 0;
     const ay = b.rally ? b.rally.y - b.y : 1;
-    const l = Math.hypot(ax, ay) || 1;
+    const l = hypot(ax, ay) || 1;
     for (const u of ids) {
       const e = this.spawn(u, b.owner, b.x + (ax / l) * (b.def.radius + 0.6), b.y + (ay / l) * (b.def.radius + 0.6));
       out.push(e);
@@ -1599,7 +1607,7 @@ export class World {
     if (this.tick % 40 === 0)
       for (const a of lone)
         for (const b of lone)
-          if (a !== b && !a.pair && !b.pair && a.owner === b.owner && b.def.id === a.def.pairWith && Math.hypot(a.x - b.x, a.y - b.y) < 10) {
+          if (a !== b && !a.pair && !b.pair && a.owner === b.owner && b.def.id === a.def.pairWith && hypot(a.x - b.x, a.y - b.y) < 10) {
             this.bond(a, b);
             break;
           }
@@ -1783,21 +1791,21 @@ export class World {
     const cols = Math.ceil(Math.sqrt(n));
     const cx = us.reduce((s, e) => s + e.x, 0) / n;
     const cy = us.reduce((s, e) => s + e.y, 0) / n;
-    const ang = Math.atan2(y - cy, x - cx);
+    const ang = atan2(y - cy, x - cx);
     const slots: [number, number][] = [];
     for (let i = 0; i < n; i++) {
       const col = (i % cols) - (Math.min(cols, n - Math.floor(i / cols) * cols) - 1) / 2;
       const row = Math.floor(i / cols) - (Math.ceil(n / cols) - 1) / 2;
       const fx = -row * 1.15;
       const fy = col * 1.15;
-      slots.push([x + fx * Math.cos(ang) - fy * Math.sin(ang), y + fx * Math.sin(ang) + fy * Math.cos(ang)]);
+      slots.push([x + fx * cos(ang) - fy * sin(ang), y + fx * sin(ang) + fy * cos(ang)]);
     }
-    us.sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y));
+    us.sort((a, b) => hypot(a.x - x, a.y - y) - hypot(b.x - x, b.y - y));
     for (const e of us) {
       let bi = 0;
       let bd = Infinity;
       slots.forEach((s, i) => {
-        const d = Math.hypot(s[0] - e.x, s[1] - e.y);
+        const d = hypot(s[0] - e.x, s[1] - e.y);
         if (d < bd) {
           bd = d;
           bi = i;
@@ -1832,7 +1840,7 @@ export class World {
         return w.length ? 'gather' : 'move';
       }
       if (t.kok === 2 || t.has('koksha')) {
-        const best = [...units].sort((a, b) => Math.hypot(a.x - t.x, a.y - t.y) - Math.hypot(b.x - t.x, b.y - t.y))[0];
+        const best = [...units].sort((a, b) => hypot(a.x - t.x, a.y - t.y) - hypot(b.x - t.x, b.y - t.y))[0];
         this.give(best, { t: 'use', id: t.id }, queue);
         return 'use';
       }

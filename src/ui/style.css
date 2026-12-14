@@ -192,3 +192,20 @@ button.blot:active { transform: scale(0.96); }
 .ask img { width: 96px; height: 96px; image-rendering: pixelated; border: 2px solid #7a6a4a; }
 .keys td:first-child { font-weight: 700; white-space: nowrap; }
 @media (max-height: 760px) { .menu h1 { font-size: 46px; } .menu .sub { margin-bottom: 14px; font-size: 20px; } .list button { padding: 4px 10px; } .stack > * + * { margin-top: 12px; } }
+.net textarea, .lobby #li { width: 100%; box-sizing: border-box; background: #fbf6e8; color: var(--ink); border: 1px solid #b39a6a; border-radius: 4px; padding: 8px 10px; font: 14px/1.35 Menlo, Consolas, monospace; resize: vertical; word-break: break-all; user-select: text; -webkit-user-select: text; }
+.lobby #li { font: 16px Georgia, 'PT Serif', serif; margin-top: 8px; user-select: text; -webkit-user-select: text; }
+.net .acts { margin-top: 8px; }
+.net .where { margin-top: 18px; }
+.net-status { min-height: 22px; margin-top: 10px; font: italic 16px Georgia, 'PT Serif', serif; color: #3d5a2a; }
+.net-status.bad, .lobby .where.bad { color: #a0242c; }
+.duel { width: 100%; border-collapse: collapse; font: 18px Georgia, 'PT Serif', serif; }
+.duel td { padding: 6px 8px; border-bottom: 1px dashed #b39a6a; }
+.duel td:first-child { width: 70px; color: #7a2440; font-weight: 700; }
+.duel td:last-child { width: 150px; font-style: italic; color: #6a5a42; }
+.duel select { width: 100%; }
+.lobby .chat { height: 150px; overflow-y: auto; margin-top: 14px; padding: 8px 10px; background: #f4ecd6; border: 1px solid #c9b68a; border-radius: 4px; }
+.lobby .chat p { font-size: 15px; margin: 0 0 4px; }
+.lobby .chat b { color: #7a2440; }
+.net-note { font-size: 15px; color: var(--gold); margin: 0 0 12px; }
+.net-wait { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 30; padding: 10px 22px; background: #10161be6; color: var(--gold); border: 1px solid var(--edge-dark); border-radius: 4px; font: 18px Georgia, 'PT Serif', serif; pointer-events: none; }
+.chat-in { position: fixed; left: 50%; bottom: calc(var(--panel) + 16px); transform: translateX(-50%); z-index: 30; width: min(520px, calc(100vw - 48px)); padding: 8px 12px; background: #0f161bf0; color: var(--text); border: 1px solid var(--gold); border-radius: 4px; font: 16px Georgia, 'PT Serif', serif; }

@@ -4,6 +4,7 @@ import { BANTER, KAZIMIR } from '../data/banter';
 import { CALM, HUMAN } from './types';
 import type { SideId } from './types';
 import { LEVELS, World } from './world';
+import { hypot } from './fmath';
 
 export type Theme = 'forest' | 'swamp' | 'city' | 'sky' | 'cave';
 export type Flags = Record<string, string | number | boolean>;
@@ -127,8 +128,8 @@ export class Mission {
     const k = this.add('kazimir', CALM, s.x + 1.2, s.y + 0.8, { passive: true, safe: true, tag: 'kazimir' });
     this.after(3, () => this.say('kazimir', line));
     this.after(7, () => {
-      const p = this.w.mine(HUMAN).filter((e) => e.isUnit).sort((a, b) => Math.hypot(a.x - k.x, a.y - k.y) - Math.hypot(b.x - k.x, b.y - k.y))[0];
-      const d = p ? Math.max(0.1, Math.hypot(k.x - p.x, k.y - p.y)) : 1;
+      const p = this.w.mine(HUMAN).filter((e) => e.isUnit).sort((a, b) => hypot(a.x - k.x, a.y - k.y) - hypot(b.x - k.x, b.y - k.y))[0];
+      const d = p ? Math.max(0.1, hypot(k.x - p.x, k.y - p.y)) : 1;
       const tx = p ? k.x + ((k.x - p.x) / d) * 9 : k.x + 9;
       const ty = p ? k.y + ((k.y - p.y) / d) * 9 : k.y;
       this.w.move([k.id], Math.max(4, Math.min(this.w.grid.w - 4, tx)), Math.max(4, Math.min(this.w.grid.h - 4, ty)));
@@ -140,11 +141,11 @@ export class Mission {
     if (this.def.n > 10 || this.time < this.chatAt || this.w.tick - this.quietAt < 20 * 12) return;
     this.chatAt = this.time + 8;
     const us = this.w.list.filter((e) => !e.dead && e.owner === HUMAN && e.isUnit && !e.kok);
-    const calm = (e: Entity): boolean => !e.target && !this.w.list.some((o) => !o.dead && o.isUnit && !!o.def.attack && !o.passive && !o.kok && this.w.hostile(HUMAN, o.owner) && Math.hypot(o.x - e.x, o.y - e.y) < 10);
+    const calm = (e: Entity): boolean => !e.target && !this.w.list.some((o) => !o.dead && o.isUnit && !!o.def.attack && !o.passive && !o.kok && this.w.hostile(HUMAN, o.owner) && hypot(o.x - e.x, o.y - e.y) < 10);
     for (const b of BANTER) {
       if (this.flags[`b_${b.id}`] || (b.when && !b.when(this.flags))) continue;
       const x = us.find((e) => e.def.id === b.a);
-      const y = x && us.find((e) => e.def.id === b.b && e !== x && Math.hypot(e.x - x.x, e.y - x.y) < 6);
+      const y = x && us.find((e) => e.def.id === b.b && e !== x && hypot(e.x - x.x, e.y - x.y) < 6);
       if (!x || !y || !calm(x) || !calm(y)) continue;
       this.flags[`b_${b.id}`] = true;
       this.chatAt = this.time + 50;
@@ -274,7 +275,7 @@ export class Mission {
   }
 
   within(x: number, y: number, r: number, id?: string): boolean {
-    return this.w.list.some((e) => !e.dead && e.isUnit && e.owner === HUMAN && (!id || e.def.id === id) && Math.hypot(e.x - x, e.y - y) <= r);
+    return this.w.list.some((e) => !e.dead && e.isUnit && e.owner === HUMAN && (!id || e.def.id === id) && hypot(e.x - x, e.y - y) <= r);
   }
 
   level(e: Entity, n: number): void {

@@ -5,6 +5,7 @@ import type { Entity } from './entity';
 import { val } from './types';
 import { FEAST } from './world';
 import type { World } from './world';
+import { atan2, cos, hypot, sin } from './fmath';
 
 export interface AiOpts {
   level?: number;
@@ -95,11 +96,11 @@ export class Ai {
     const toY = Math.sign(w.grid.h / 2 - hall.y) || 1;
     for (let i = 0; i < 60; i++) {
       const r = (tower ? 6 : 5) + w.rng.next() * 8;
-      const a = tower ? Math.atan2(toY, toX) + w.rng.range(-0.9, 0.9) : w.rng.range(0, 6.28);
-      const x = Math.round(hall.x + Math.cos(a) * r) + (size % 2 ? 0.5 : 0);
-      const y = Math.round(hall.y + Math.sin(a) * r) + (size % 2 ? 0.5 : 0);
+      const a = tower ? atan2(toY, toX) + w.rng.range(-0.9, 0.9) : w.rng.range(0, 6.28);
+      const x = Math.round(hall.x + cos(a) * r) + (size % 2 ? 0.5 : 0);
+      const y = Math.round(hall.y + sin(a) * r) + (size % 2 ? 0.5 : 0);
       if (!w.grid.clear(x, y, size) || !w.grid.clear(x, y, size + 2)) continue;
-      if (w.list.some((n) => n.def.res && Math.hypot(n.x - x, n.y - y) < 4.2 + size / 2 && Math.hypot(n.x - hall.x, n.y - hall.y) < 16 && Math.hypot(hall.x - x, hall.y - y) < Math.hypot(hall.x - n.x, hall.y - n.y))) continue;
+      if (w.list.some((n) => n.def.res && hypot(n.x - x, n.y - y) < 4.2 + size / 2 && hypot(n.x - hall.x, n.y - hall.y) < 16 && hypot(hall.x - x, hall.y - y) < hypot(hall.x - n.x, hall.y - n.y))) continue;
       return [x, y];
     }
     return null;
@@ -177,13 +178,13 @@ export class Ai {
     }
     if (threat) {
       const t = threat as Entity;
-      for (const e of army) if (Math.hypot(e.x - t.x, e.y - t.y) < 45 && e.orders[0]?.t !== 'cast' && !e.target) w.give(e, { t: 'amove', x: t.x, y: t.y });
+      for (const e of army) if (hypot(e.x - t.x, e.y - t.y) < 45 && e.orders[0]?.t !== 'cast' && !e.target) w.give(e, { t: 'amove', x: t.x, y: t.y });
       return;
     }
     if (this.mode === 'gather') {
       const hx = hall ? hall.x + Math.sign(w.grid.w / 2 - hall.x) * 5 : cx;
       const hy = hall ? hall.y + Math.sign(w.grid.h / 2 - hall.y) * 5 : cy;
-      for (const e of army) if (!e.orders.length && !e.target && Math.hypot(e.x - hx, e.y - hy) > 8) w.give(e, { t: 'amove', x: hx + w.rng.range(-3, 3), y: hy + w.rng.range(-3, 3) });
+      for (const e of army) if (!e.orders.length && !e.target && hypot(e.x - hx, e.y - hy) > 8) w.give(e, { t: 'amove', x: hx + w.rng.range(-3, 3), y: hy + w.rng.range(-3, 3) });
       if (!this.peaceful && army.length >= this.wave && w.tick >= this.attackAt) {
         this.mode = 'attack';
         this.sent = army.length;
@@ -201,7 +202,7 @@ export class Ai {
     let score = Infinity;
     for (const o of w.list) {
       if (o.dead || o.owner === 2 || !w.hostile(this.pid, o.owner) || o.def.kind === 'thing' || w.hidden(o, this.pid)) continue;
-      const s = Math.hypot(o.x - cx, o.y - cy) + (o.isBuilding ? 0 : 30);
+      const s = hypot(o.x - cx, o.y - cy) + (o.isBuilding ? 0 : 30);
       if (s < score) {
         score = s;
         goal = o;

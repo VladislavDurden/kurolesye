@@ -494,7 +494,7 @@ export class View {
       }
       case 'level': {
         const h = w.get(e.id);
-        if (h && h.owner === HUMAN) {
+        if (h && h.owner === w.me) {
           this.ring(h.x, h.y, 0.3, 2.4, 0xffe27a, 0.9);
           this.puff(h.x, h.y, 1, 0xffe27a, 18, 2, 0.12, 1);
         }
@@ -582,7 +582,7 @@ export class View {
     for (const e of w.list) {
       if (e.dead) continue;
       const node = e.def.kind === 'node' || e.def.kind === 'thing' || (e.isBuilding && e.owner === CALM);
-      if (node ? w.useFog && w.fog.get(e.x, e.y) === 0 : !w.sees(HUMAN, e)) {
+      if (node ? w.useFog && w.fog.get(e.x, e.y) === 0 : !w.sees(w.me, e)) {
         if (!(e.isBuilding && w.useFog && w.fog.get(e.x, e.y) === 1)) continue;
         if (!node && w.fog.get(e.x, e.y) !== 1) continue;
       }
@@ -622,9 +622,9 @@ export class View {
         tmpM.compose(tmpP.set(x, this.height(x, y) + 0.04, y), tmpQ.identity(), tmpS.set(r, 1, r));
         this.shadow.setMatrixAt(ns++, tmpM);
       }
-      if (sel.has(e.id)) ringAt(x, y, e.def.size ? e.def.radius * 1.25 : e.def.radius + 0.16, e.owner === HUMAN ? 0x57e06a : w.hostile(HUMAN, e.owner) ? 0xff5b4a : 0xe8c84a);
-      else if (hover === e.id) ringAt(x, y, e.def.size ? e.def.radius * 1.25 : e.def.radius + 0.16, w.hostile(HUMAN, e.owner) ? 0xa03a30 : 0x8a8a6a, 0.6);
-      if (e.def.hero && e.owner === HUMAN && e.isUnit) ringAt(x, y, e.def.radius + 0.3, 0xb89a3a, 0.35);
+      if (sel.has(e.id)) ringAt(x, y, e.def.size ? e.def.radius * 1.25 : e.def.radius + 0.16, e.owner === w.me ? 0x57e06a : w.hostile(w.me, e.owner) ? 0xff5b4a : 0xe8c84a);
+      else if (hover === e.id) ringAt(x, y, e.def.size ? e.def.radius * 1.25 : e.def.radius + 0.16, w.hostile(w.me, e.owner) ? 0xa03a30 : 0x8a8a6a, 0.6);
+      if (e.def.hero && e.owner === w.me && e.isUnit) ringAt(x, y, e.def.radius + 0.3, 0xb89a3a, 0.35);
       if (e.buff('music')) ringAt(x, y, 8 + Math.sin(this.time * 4) * 0.2, 0x8fd8d0, 0.5);
       if (e.kok === 1 && Math.random() < 0.2) this.puff(x, y, 1.1, 0xffe27a, 1, 0.8, 0.09, 0.5);
       if (e.thanks) ringAt(x, y, 0.9 + Math.sin(this.time * 8) * 0.15, 0xffd166);
@@ -779,14 +779,14 @@ export class View {
     for (const e of w.list) {
       if (e.dead) continue;
       const still = e.def.kind === 'node' || (e.isBuilding && e.owner === CALM);
-      if (still ? w.useFog && w.fog.get(e.x, e.y) === 0 : !w.sees(HUMAN, e)) continue;
+      if (still ? w.useFog && w.fog.get(e.x, e.y) === 0 : !w.sees(w.me, e)) continue;
       const k = e.def.size ? e.def.size / 2 : e.def.radius + 0.12;
       const h = this.height(e.x, e.y) + (e.def.fly ? 0.7 : 0);
       box.min.set(e.x - k, h - 0.1, e.y - k);
       box.max.set(e.x + k, h + e.def.height * (e.def.hero ? 1.14 : 1), e.y + k);
       const hitP = r.intersectBox(box, tmpV);
       if (!hitP) continue;
-      const d = hitP.distanceTo(r.origin) - (e.isUnit ? 1.5 : 0) - (e.owner === HUMAN ? 0.2 : 0);
+      const d = hitP.distanceTo(r.origin) - (e.isUnit ? 1.5 : 0) - (e.owner === w.me ? 0.2 : 0);
       if (d < bd) {
         bd = d;
         best = e;

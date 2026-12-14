@@ -2,6 +2,7 @@ import type { MissionDef } from '../../sim/mission';
 import { T } from '../../sim/grid';
 import { Painter } from '../../sim/painter';
 import { CALM, FOE, HUMAN, WILD } from '../../sim/types';
+import { hypot } from '../../sim/fmath';
 
 export const m1: MissionDef = {
   id: 'm1', n: 1, title: 'Два слова', place: 'Сумеречная роща, до завтрака', theme: 'forest', sides: ['grove', 'city'],
@@ -101,7 +102,7 @@ export const m1: MissionDef = {
     for (const g of m.w.tagged('guard')) m.patrol(g, [[50.5, 16.5], [56, 15]]);
     for (const g of m.w.tagged('guard2')) m.patrol(g, [[50.5, 9], [57, 8.5]]);
     m.vars.listen ??= 0;
-    if (m.was('fire') && !m.was('heard') && Math.hypot(a.x - 49.5, a.y - 13.5) < 2.4 && m.w.grid.at(a.x, a.y) === T.dew) m.vars.listen += 0.25;
+    if (m.was('fire') && !m.was('heard') && hypot(a.x - 49.5, a.y - 13.5) < 2.4 && m.w.grid.at(a.x, a.y) === T.dew) m.vars.listen += 0.25;
     if (!m.w.list.some((e) => !e.dead && e.def.id === 'firefly')) m.sideDone();
     m.meter = m.was('fire') && !m.was('heard') ? { name: 'Подслушано', value: m.vars.listen, max: 11 } : { name: 'Смелость', value: a.hp, max: a.maxHp, low: true };
   },

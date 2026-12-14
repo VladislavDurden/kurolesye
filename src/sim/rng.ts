@@ -5,6 +5,10 @@ export class Rng {
     this.s = seed >>> 0 || 1;
   }
 
+  get state(): number {
+    return this.s;
+  }
+
   next(): number {
     this.s = (this.s + 0x6d2b79f5) >>> 0;
     let t = this.s;

@@ -1,3 +1,4 @@
+import { hypot } from './fmath';
 export const T = { grass: 0, path: 1, water: 2, tree: 3, rock: 4, dew: 5, mud: 6, stone: 7 } as const;
 
 const BLOCKED = new Set<number>([T.tree, T.rock]);
@@ -87,7 +88,7 @@ export class Grid {
           if (!this.open(cx + ox, cy + oy)) continue;
           const px = cx + ox + 0.5;
           const py = cy + oy + 0.5;
-          const s = Math.hypot(px - x, py - y) + 0.4 * Math.hypot(px - fx, py - fy);
+          const s = hypot(px - x, py - y) + 0.4 * hypot(px - fx, py - fy);
           if (s < score) {
             score = s;
             best = [px, py];
@@ -101,7 +102,7 @@ export class Grid {
   lineFree(x0: number, y0: number, x1: number, y1: number): boolean {
     const dx = x1 - x0;
     const dy = y1 - y0;
-    const len = Math.hypot(dx, dy);
+    const len = hypot(dx, dy);
     if (len < 0.01) return true;
     const nx = (-dy / len) * 0.3;
     const ny = (dx / len) * 0.3;

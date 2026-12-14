@@ -279,11 +279,11 @@ export class Hud {
   update(): void {
     const { g } = this;
     const w = g.world!;
-    const p = w.players[HUMAN];
+    const p = w.players[w.me];
     const r = p.report;
     const day = w.rules.cycle ? (w.night ? 'Ночь' : w.dawn ? 'Рассвет' : 'День') : '';
     const clock = Math.floor(w.tick / 20);
-    const eco = w.mine(HUMAN).some((e) => e.def.drop);
+    const eco = w.mine(w.me).some((e) => e.def.drop);
     this.set(
       this.top,
       (eco
@@ -304,8 +304,8 @@ export class Hud {
     this.goals.hidden = !ms || !ms.goals.length;
     if (ms) this.set(this.goals, `<h4>${ms.def.title}</h4>${[...ms.goals].sort((a, b) => Number(a.id === 'side') - Number(b.id === 'side')).map((q) => (q.id === 'side' ? `<p class="${q.state} side">Поручение: ${q.text}</p>` : `<p class="${q.state}">${q.text}${q.optional ? ' (по желанию)' : ''}</p>`)).join('')}`);
 
-    const hs = w.mine(HUMAN).filter((e) => e.def.hero && !e.expire);
-    const idle = w.mine(HUMAN).filter((e) => e.def.worker && !e.orders.length).length;
+    const hs = w.mine(w.me).filter((e) => e.def.hero && !e.expire);
+    const idle = w.mine(w.me).filter((e) => e.def.worker && !e.orders.length).length;
     this.set(
       this.heroes,
       hs.map((e) => `<button class="hero ${g.sel.has(e.id) ? 'on' : ''}" data-id="${e.id}" title="${e.def.name}"><img src="${this.portraits[e.def.id] ?? ''}" alt=""><em class="${e.points || w.forkDue(e) ? 'up' : ''}">${e.level}${e.points || w.forkDue(e) ? '+' : ''}</em><i><u style="width:${Math.round((e.hp / e.maxHp) * 100)}%"></u></i><i><u style="width:${Math.round((e.mana / Math.max(1, e.maxMana)) * 100)}%"></u></i></button>`).join('') +
@@ -331,7 +331,7 @@ export class Hud {
       return;
     }
     const d = e.def;
-    const own = e.owner === HUMAN;
+    const own = e.owner === w.me;
     let face = `<img src="${this.portraits[d.id] ?? ''}" alt="">`;
     if (d.kind === 'unit' || d.kind === 'building') {
       if (d.hp < 9000) face += `<div>${Math.ceil(e.hp)} / ${e.maxHp}</div>`;
@@ -351,7 +351,7 @@ export class Hud {
     if (e.kok === 1) st.push(`Лежит, встанет через ${Math.max(0, Math.ceil((e.kokUntil - w.tick) / 20))} с`);
     if (e.kok === 2 && !e.has('boss')) st.push('Окумекался. Правый клик вашим юнитом: нанять за 40 кукичей');
     if (e.carry) st.push(`Несёт: ${e.carry.n} ${e.carry.res === 'kuk' ? 'кукичей' : 'пыльцы'}`);
-    if (own && e.def.worker && w.players[HUMAN].report) {
+    if (own && e.def.worker && w.players[w.me].report) {
       if (e.sheets) st.push(`Бумажек за месяц: ${e.sheets}`);
       if (e.kukish) st.push(`Кукишей в кармане: ${e.kukish}`);
     }
@@ -381,15 +381,15 @@ export class Hud {
     const w = g.world!;
     const e = g.primary();
     if (!e) return out;
-    const p = w.players[HUMAN];
-    if (e.owner !== HUMAN) {
+    const p = w.players[w.me];
+    if (e.owner !== w.me) {
       e.def.sells?.forEach((id, i) => {
         const it = ITEMS[id];
-        out[i] = { img: icon(ITEM_ICONS[id]), title: it.name, desc: it.desc, cost: costText(it.cost), err: w.canPay(HUMAN, it.cost), run: () => g.tell(g.act({ t: 'buy', id: e.id, def: id })) };
+        out[i] = { img: icon(ITEM_ICONS[id]), title: it.name, desc: it.desc, cost: costText(it.cost), err: w.canPay(w.me, it.cost), run: () => g.tell(g.act({ t: 'buy', id: e.id, def: id })) };
       });
       e.def.hires?.forEach((id, i) => {
         const d = def(id);
-        out[i] = { img: this.portraits[id], pic: true, title: d.name, desc: d.desc, cost: costText(d.cost, d.food), err: w.canPay(HUMAN, d.cost), run: () => g.tell(g.act({ t: 'recruit', id: e.id, def: id })) };
+        out[i] = { img: this.portraits[id], pic: true, title: d.name, desc: d.desc, cost: costText(d.cost, d.food), err: w.canPay(w.me, d.cost), run: () => g.tell(g.act({ t: 'recruit', id: e.id, def: id })) };
       });
       return out;
     }
@@ -400,13 +400,13 @@ export class Hud {
       }
       e.def.trains?.forEach((id, i) => {
         const d = def(id);
-        if (d.hero && w.heroState(HUMAN, id) === 'alive') return;
+        if (d.hero && w.heroState(w.me, id) === 'alive') return;
         if (d.duel && !w.rules.skirmish) return;
-        const c = w.trainCost(HUMAN, id);
-        const miss = w.lacks(HUMAN, d.needs);
-        const fallen = d.hero && w.heroState(HUMAN, id) === 'fallen';
+        const c = w.trainCost(w.me, id);
+        const miss = w.lacks(w.me, d.needs);
+        const fallen = d.hero && w.heroState(w.me, id) === 'fallen';
         const food = (d.food ?? 0) + (d.pairWith ? def(d.pairWith).food ?? 0 : 0);
-        out[i] = { img: this.portraits[id], pic: true, title: fallen ? `Выкупить: ${d.name}` : d.pairWith ? (d.pairWith === id ? `${d.name}, пара` : `${d.name} и ${def(d.pairWith).name}`) : d.name, desc: d.desc, cost: costText(c, food), err: miss ? `Сначала нужно здание: ${miss}` : w.heroGate(HUMAN, id) ?? w.canPay(HUMAN, c), run: () => g.tell(g.act({ t: 'train', id: e.id, def: id })) };
+        out[i] = { img: this.portraits[id], pic: true, title: fallen ? `Выкупить: ${d.name}` : d.pairWith ? (d.pairWith === id ? `${d.name}, пара` : `${d.name} и ${def(d.pairWith).name}`) : d.name, desc: d.desc, cost: costText(c, food), err: miss ? `Сначала нужно здание: ${miss}` : w.heroGate(w.me, id) ?? w.canPay(w.me, c), run: () => g.tell(g.act({ t: 'train', id: e.id, def: id })) };
       });
       if (e.has('office')) out[4] = { img: icon('sheet:#f2ead6'), title: 'Позвать за бумажки', desc: 'Ближайший батракан сядет за стол. Все бумажки за месяц идут в отчёт.', run: () => g.tell(g.act({ t: 'call', id: e.id })) };
       if (e.has('canteen')) out[0] = { img: icon('loaf:#e0b070'), title: 'Раздать мякиши', desc: 'Всё войско жуёт 20 секунд и лечится. Мякиши батраканы выменивают на кукиши в конце месяца.', cost: `${FEAST} мякишей`, err: p.myak < FEAST ? 'Не хватает мякишей' : null, run: () => g.tell(g.act({ t: 'feast' })) };
@@ -417,8 +417,8 @@ export class Hud {
     if (e.def.worker)
       e.def.builds!.forEach((id, i) => {
         const d = def(id);
-        const miss = w.lacks(HUMAN, d.needs);
-        out[[0, 1, 2, 3, 8, 9, 10, 11][i]] = { img: this.portraits[id], pic: true, title: d.name, desc: d.desc, cost: costText(d.cost), err: miss ? `Сначала нужно здание: ${miss}` : w.canPay(HUMAN, d.cost), sel: g.mode?.t === 'build' && g.mode.def === id, run: () => g.setMode({ t: 'build', def: id }) };
+        const miss = w.lacks(w.me, d.needs);
+        out[[0, 1, 2, 3, 8, 9, 10, 11][i]] = { img: this.portraits[id], pic: true, title: d.name, desc: d.desc, cost: costText(d.cost), err: miss ? `Сначала нужно здание: ${miss}` : w.canPay(w.me, d.cost), sel: g.mode?.t === 'build' && g.mode.def === id, run: () => g.setMode({ t: 'build', def: id }) };
       });
     else if (!e.expire)
       e.def.abilities?.forEach((id, i) => {
@@ -426,7 +426,7 @@ export class Hud {
         const r = e.ranks[id] ?? 0;
         const can = e.points > 0 && r < a.ranks && (a.level ? e.level >= a.level : e.level >= r * 2 + 1);
         const cd = e.cds[id] ?? 0;
-        const why = r <= 0 ? (a.level ? `Откроется на уровне ${a.level}` : 'Не изучено: нажмите плюс') : a.target === 'passive' ? null : cd > 0 ? `Готово через ${Math.ceil(cd)} с` : e.mana < val(a.mana, r) ? 'Не хватает духа' : w.canPay(HUMAN, a.cost);
+        const why = r <= 0 ? (a.level ? `Откроется на уровне ${a.level}` : 'Не изучено: нажмите плюс') : a.target === 'passive' ? null : cd > 0 ? `Готово через ${Math.ceil(cd)} с` : e.mana < val(a.mana, r) ? 'Не хватает духа' : w.canPay(w.me, a.cost);
         out[i] = {
           img: icon(a.icon),
           title: `${a.name}${a.ranks > 1 ? ` (${r} из ${a.ranks})` : ''}`,
@@ -486,8 +486,8 @@ export class Hud {
       if (e.dead) continue;
       const still = e.def.kind === 'node';
       if (e.def.kind === 'thing') continue;
-      if (still ? w.useFog && w.fog.get(e.x, e.y) === 0 : !w.sees(HUMAN, e)) continue;
-      ctx.fillStyle = e.def.res === 'kuk' ? '#ff7a6a' : e.def.res === 'pyl' ? '#f2ec7a' : e.owner === HUMAN ? '#6bff7f' : e.owner === 4 ? '#6bd0ff' : w.hostile(HUMAN, e.owner) ? '#ff4b3a' : '#d9d0b0';
+      if (still ? w.useFog && w.fog.get(e.x, e.y) === 0 : !w.sees(w.me, e)) continue;
+      ctx.fillStyle = e.def.res === 'kuk' ? '#ff7a6a' : e.def.res === 'pyl' ? '#f2ec7a' : e.owner === w.me ? '#6bff7f' : e.owner === 4 ? '#6bd0ff' : w.hostile(w.me, e.owner) ? '#ff4b3a' : '#d9d0b0';
       const s = e.def.size ? Math.max(2, e.def.size) : e.def.hero ? 2 : 1.4;
       ctx.fillRect(e.x - s / 2, e.y - s / 2, s, s);
     }

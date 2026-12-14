@@ -2,6 +2,7 @@ import type { Mission, MissionDef } from '../../sim/mission';
 import { T } from '../../sim/grid';
 import { Painter } from '../../sim/painter';
 import { CALM, FOE, HUMAN, WILD } from '../../sim/types';
+import { hypot } from '../../sim/fmath';
 
 const INK = ['patsanoid', 'klerk', 'jongl', 'vedma', 'luzha', 'bankir', 'gromik', 'korova', 'polenych', 'bitub'];
 
@@ -280,7 +281,7 @@ export const m10: MissionDef = {
     const w = m.w;
     const o = w.tagged('osmagr')[0];
     if (!w.first(HUMAN, 'pen') && !m.hero()) return m.lose('Роща вычеркнута. Вместе с предложением, в котором она стояла.');
-    if (!m.was('swamp') && w.mine(HUMAN).some((e) => e.isUnit && e.def.id !== 'akaky' && !e.def.worker && Math.hypot(e.x - 48, e.y - 35) < 12.5)) m.sideFail();
+    if (!m.was('swamp') && w.mine(HUMAN).some((e) => e.isUnit && e.def.id !== 'akaky' && !e.def.worker && hypot(e.x - 48, e.y - 35) < 12.5)) m.sideFail();
     if (m.vars.off && w.tick > m.vars.off) {
       m.vars.off = 0;
       w.rules.noPairs = false;
@@ -301,7 +302,7 @@ export const m10: MissionDef = {
         m.vars.off = w.tick + 20 * 18;
         w.msg(HUMAN, 'Осмагр расколол все пары', true);
         w.emit({ t: 'cast', id: o.id, ab: 'shatter', x: o.x, y: o.y, r: 9 });
-        const near = w.mine(HUMAN).filter((e) => e.isUnit && !e.def.hero && !e.def.worker && Math.hypot(e.x - o.x, e.y - o.y) < 14).slice(0, 3 + w.diff);
+        const near = w.mine(HUMAN).filter((e) => e.isUnit && !e.def.hero && !e.def.worker && hypot(e.x - o.x, e.y - o.y) < 14).slice(0, 3 + w.diff);
         for (const e of near) {
           const c = w.copy(e, FOE, 60);
           c.ink = true;
@@ -320,7 +321,7 @@ export const m10: MissionDef = {
       }
       m.vars.ruler ??= 0;
       if (m.was('near') && !m.was('fin') && w.tick > m.vars.ruler) {
-        const prey = w.mine(HUMAN).filter((e) => e.isUnit && !e.kok && Math.hypot(e.x - o.x, e.y - o.y) < 6);
+        const prey = w.mine(HUMAN).filter((e) => e.isUnit && !e.kok && hypot(e.x - o.x, e.y - o.y) < 6);
         if (prey.length) {
           m.vars.ruler = w.tick + 20 * [13, 11, 9][w.diff];
           w.emit({ t: 'cast', id: o.id, ab: 'shatter', x: o.x, y: o.y, r: 6 });
@@ -371,7 +372,7 @@ export const bonus: MissionDef = {
     if (!e) return;
     const ways: [number, number][][] = [[[9, 33], [17, 34.5]], [[17, 31], [18.5, 22]], [[27, 20], [33, 24]], [[30, 18], [30, 8]], [[34, 8], [46, 8]], [[41, 28], [48, 17]]];
     ways.forEach((pts, i) => m.w.tagged(`v${i}`).forEach((v) => m.patrol(v, pts)));
-    const close = m.w.list.some((v) => v.def.id === 'vyshib' && Math.hypot(v.x - e.x, v.y - e.y) < (m.w.grid.at(e.x, e.y) === T.dew ? 1 : 3.4));
+    const close = m.w.list.some((v) => v.def.id === 'vyshib' && hypot(v.x - e.x, v.y - e.y) < (m.w.grid.at(e.x, e.y) === T.dew ? 1 : 3.4));
     m.vars.red = Math.max(0, Math.min(100, m.vars.red + (close ? 5 : -1.5)));
     m.meter = { name: 'Уши', value: m.vars.red, max: 100 };
     if (m.vars.red >= 100) m.lose('Уши покраснели. Вышибала всё понял и очень расстроился.');
