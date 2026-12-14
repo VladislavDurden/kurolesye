@@ -164,8 +164,18 @@ export class Menu {
 
   pause(back: () => void, online = false): void {
     if (online) {
-      this.show(`<div class="card frame" style="width:min(460px,calc(100vw - 48px))"><h2>Меню</h2><p class="net-note">Бой по сети не останавливается, пока открыто это окно.</p>${this.options()}<div class="acts"><button class="btn big first" data-a="back">Вернуться в бой</button><button class="btn big" data-a="yield">Сдаться</button><button class="btn big" data-a="help">Управление</button><button class="btn big alt" data-a="menu">Выйти в меню</button></div></div>`, true, {
+      const s = this.g.net;
+      const left = s ? s.pauses[s.me] : 0;
+      const hold = s?.paused != null
+        ? '<button class="btn big" data-a="hold">Снять паузу</button>'
+        : `<button class="btn big" data-a="hold"${left > 0 ? '' : ' disabled'}>Пауза для обоих (${left})</button>`;
+      const note = s?.paused != null ? 'Бой стоит на паузе у обоих.' : 'Бой по сети не останавливается, пока открыто это окно. Остановить его можно общей паузой.';
+      this.show(`<div class="card frame" style="width:min(460px,calc(100vw - 48px))"><h2>Меню</h2><p class="net-note">${note}</p>${this.options()}<div class="acts"><button class="btn big first" data-a="back">Вернуться в бой</button>${hold}<button class="btn big" data-a="yield">Сдаться</button><button class="btn big" data-a="help">Управление</button><button class="btn big alt" data-a="menu">Выйти в меню</button></div></div>`, true, {
         back,
+        hold: () => {
+          this.g.togglePause();
+          back();
+        },
         yield: () => {
           this.g.yieldNet();
           back();
@@ -199,6 +209,7 @@ export class Menu {
       ['Tab', 'Переключить вид юнитов в отряде'],
       ['Esc, P', 'Отменить, пауза'],
       ['Enter', 'Написать сопернику в бою по сети'],
+      ['P в бою по сети', 'Общая пауза для обоих, у каждого по 3. Снять может любой'],
     ];
     this.show(`<div class="book page"><h2>Управление</h2><table class="keys">${rows.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table><div class="acts"><button class="btn big first" data-a="back">Понятно</button></div></div>`, true, { back }, back);
   }

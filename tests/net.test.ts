@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { skirmish } from '../src/data/missions';
 import { atan2, cos, hypot, sin } from '../src/sim/fmath';
 import { Lockstep } from '../src/net/lockstep';
+import { PAUSES, Session } from '../src/net/session';
 import { clean } from '../src/net/wire';
-import type { NetCmd, Wire } from '../src/net/wire';
+import type { Link, NetCmd, Wire } from '../src/net/wire';
 import { Rng } from '../src/sim/rng';
 import type { World } from '../src/sim/world';
 
@@ -121,5 +122,54 @@ describe('шаговая синхронизация', () => {
     expect(w.ais.length).toBe(0);
     expect(w.players[1].manual).toBe(true);
     expect(w.diff).toBe(1);
+  });
+});
+
+describe('общая пауза', () => {
+  const sessions = () => {
+    const links: Link[] = [0, 1].map((i) => ({
+      send: (m: Wire) => links[1 - i].onMessage(JSON.parse(JSON.stringify(m))),
+      onMessage: () => {},
+      onClose: () => {},
+      close: () => {},
+    }));
+    const a = new Session(links[0], 0, 'grove');
+    const b = new Session(links[1], 1, 'city');
+    const seen: string[] = [];
+    a.onPause = (who, on) => seen.push(`a${who}${on ? '+' : '-'}`);
+    b.onPause = (who, on) => seen.push(`b${who}${on ? '+' : '-'}`);
+    for (const s of [a, b]) {
+      const { w } = skirmish('grove', 'city', 1, 3, false, true);
+      s.game = 1;
+      s.begin(w, 2, () => {});
+    }
+    return { a, b, seen, stop: () => [a, b].forEach((s) => s.leave()) };
+  };
+
+  it('ставит и снимает паузу у обоих, снять может любой', () => {
+    const { a, b, seen, stop } = sessions();
+    expect(b.setPause(true)).toBe(true);
+    expect(a.paused).toBe(1);
+    expect(b.paused).toBe(1);
+    expect(a.setPause(true)).toBe(false);
+    expect(a.setPause(false)).toBe(true);
+    expect(a.paused).toBeNull();
+    expect(b.paused).toBeNull();
+    expect(a.pauses).toEqual([PAUSES, PAUSES - 1]);
+    expect(b.pauses).toEqual([PAUSES, PAUSES - 1]);
+    expect(seen.sort()).toEqual(['a0-', 'a1+', 'b0-', 'b1+']);
+    stop();
+  });
+
+  it('у каждого ограниченное число пауз', () => {
+    const { a, b, stop } = sessions();
+    for (let i = 0; i < PAUSES; i++) {
+      expect(a.setPause(true)).toBe(true);
+      expect(b.setPause(false)).toBe(true);
+    }
+    expect(a.setPause(true)).toBe(false);
+    expect(b.paused).toBeNull();
+    expect(b.setPause(true)).toBe(true);
+    stop();
   });
 });

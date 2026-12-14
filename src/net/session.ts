@@ -4,6 +4,8 @@ import { Lockstep } from './lockstep';
 import { isSide } from './wire';
 import type { Link, NetCmd, Wire } from './wire';
 
+export const PAUSES = 3;
+
 export const BUILD = typeof __BUILD__ === 'string' ? __BUILD__ : 'dev';
 
 export class Session {
@@ -15,10 +17,13 @@ export class Session {
   live = true;
   game = 0;
   lock: Lockstep | null = null;
+  paused: number | null = null;
+  pauses: [number, number] = [PAUSES, PAUSES];
   onChange: () => void = () => {};
   onStart: (seed: number, delay: number, sides: [SideId, SideId]) => void = () => {};
   onChat: (who: number, s: string) => void = () => {};
   onGone: (why: string) => void = () => {};
+  onPause: (who: number, on: boolean) => void = () => {};
   private early: Wire[] = [];
   private readonly timer: ReturnType<typeof setInterval>;
 
@@ -56,6 +61,21 @@ export class Session {
     this.onChange();
   }
 
+  setPause(on: boolean): boolean {
+    if (!this.lock || !this.live) return false;
+    if (on) {
+      if (this.paused !== null || this.pauses[this.me] <= 0) return false;
+      this.pauses[this.me]--;
+      this.paused = this.me;
+    } else {
+      if (this.paused === null) return false;
+      this.paused = null;
+    }
+    this.link.send({ k: 'pause', g: this.game, on });
+    this.onPause(this.me, on);
+    return true;
+  }
+
   canStart(): boolean {
     return this.me === 0 && this.live && !this.error && this.ready[1] && !this.lock;
   }
@@ -71,6 +91,8 @@ export class Session {
 
   begin(w: World, delay: number, report: (c: NetCmd, r: string | null) => void): Lockstep {
     const g = this.game;
+    this.paused = null;
+    this.pauses = [PAUSES, PAUSES];
     this.lock = new Lockstep(w, this.me, delay, (m) => this.link.send({ ...m, g }), report);
     for (const m of this.early.splice(0)) if ((m.k === 'turn' || m.k === 'hash') && m.g === g) this.lock.take(m);
     return this.lock;
@@ -82,6 +104,7 @@ export class Session {
 
   end(): void {
     this.lock = null;
+    this.paused = null;
     this.early = [];
     this.ready = [false, false];
     this.onChange();
@@ -131,6 +154,16 @@ export class Session {
       case 'hash':
         if (this.lock && m.g === this.game) this.lock.take(m);
         else if (!this.lock) this.early.push(m);
+        return;
+      case 'pause':
+        if (!this.lock || m.g !== this.game) return;
+        if (m.on === true) {
+          if (this.paused !== null || this.pauses[this.other] <= 0) return;
+          this.pauses[this.other]--;
+          this.paused = this.other;
+        } else if (this.paused !== null) this.paused = null;
+        else return;
+        this.onPause(this.other, m.on === true);
         return;
       case 'bye':
         this.gone('Соперник вышел.');

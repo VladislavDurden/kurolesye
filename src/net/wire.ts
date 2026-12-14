@@ -13,6 +13,7 @@ export type Wire =
   | { k: 'start'; g: number; seed: number; delay: number; sides: [SideId, SideId] }
   | { k: 'turn'; g: number; n: number; c: NetCmd[] }
   | { k: 'hash'; g: number; t: number; h: number }
+  | { k: 'pause'; g: number; on: boolean }
   | { k: 'bye' };
 
 export interface Link {

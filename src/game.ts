@@ -20,7 +20,7 @@ import type { World } from './sim/world';
 import { CELL_CODES, Hud } from './ui/hud';
 import { Menu } from './ui/menu';
 import type { Lockstep } from './net/lockstep';
-import { BUILD, Session } from './net/session';
+import { BUILD, PAUSES, Session } from './net/session';
 import type { Link, NetCmd } from './net/wire';
 
 export type Mode = { t: 'amove' } | { t: 'cast'; ab: string; id: number } | { t: 'build'; def: string } | { t: 'roll' };
@@ -135,6 +135,10 @@ export class Game {
     return this.started.kind === 'net';
   }
 
+  get held(): boolean {
+    return this.online && !!this.lock && this.net?.paused != null && !this.world?.over;
+  }
+
   persist(): void {
     store(this.save);
   }
@@ -240,6 +244,13 @@ export class Game {
       if (this.online && !this.demo) this.hud.note(`${who === s.me ? 'Вы' : 'Соперник'}: ${t}`, false);
     };
     s.onGone = (why) => this.netGone(why);
+    s.onPause = (who, on) => {
+      if (!this.online || this.demo) return;
+      if (who !== s.me) this.hud.note(on ? 'Соперник поставил паузу' : 'Соперник снял паузу', false);
+      this.sound.play('pick');
+      this.pumpAt = performance.now();
+      this.stallAt = 0;
+    };
     s.onChange = () => this.menu.lobbyUpdate();
     this.menu.lobby(s);
   }
@@ -278,6 +289,11 @@ export class Game {
     const w = this.world;
     if (!lock || !w || lock.w !== w) return;
     const now = performance.now();
+    if (this.held) {
+      this.pumpAt = now;
+      this.stallAt = 0;
+      return;
+    }
     this.acc += Math.min(1, (now - this.pumpAt) / 1000);
     this.pumpAt = now;
     let n = 0;
@@ -340,7 +356,15 @@ export class Game {
   }
 
   yieldNet(): void {
+    if (this.held) this.net?.setPause(false);
     this.act({ t: 'yield' });
+  }
+
+  togglePause(): void {
+    const s = this.net;
+    if (!s || !this.lock || this.world?.over) return;
+    if (s.paused !== null) s.setPause(false);
+    else if (!s.setPause(true)) this.hud.note('Паузы кончились', true);
   }
 
   restart(): void {
@@ -367,6 +391,7 @@ export class Game {
 
   act(c: Omit<Cmd, 'o'>): string | null {
     if (this.online) {
+      if (this.held && c.t !== 'yield') return 'Пауза';
       if (this.lock && !this.world?.over) this.lock.queue(c);
       return null;
     }
@@ -643,7 +668,8 @@ export class Game {
       case 'F10':
       case 'KeyP':
         e.preventDefault();
-        this.pauseMenu();
+        if (this.online) this.togglePause();
+        else this.pauseMenu();
         return;
       case 'Space': {
         e.preventDefault();
@@ -819,7 +845,8 @@ export class Game {
     this.last = t;
     const w = this.world;
     if (!w) return;
-    const halted = !this.online && (this.paused || (!this.demo && this.menu.open) || !!this.mission?.choice);
+    const held = this.held;
+    const halted = held || (!this.online && (this.paused || (!this.demo && this.menu.open) || !!this.mission?.choice));
     if (!halted && !this.online) {
       this.acc += dt * this.speed;
       let n = 0;
@@ -831,8 +858,10 @@ export class Game {
     }
     this.events();
     const wait = this.stallAt ? (performance.now() - this.stallAt) / 1000 : 0;
-    this.waitEl.hidden = wait < 0.5;
-    if (wait >= 0.5) this.waitEl.textContent = `Соперник думает… ${Math.floor(wait)} с`;
+    const s = this.net;
+    this.waitEl.hidden = !held && wait < 0.5;
+    if (held && s) this.waitEl.textContent = `Пауза: ${s.paused === s.me ? 'поставили вы' : 'поставил соперник'}. P — продолжить. У вас осталось пауз: ${s.pauses[s.me]} из ${PAUSES}`;
+    else if (wait >= 0.5) this.waitEl.textContent = `Соперник думает… ${Math.floor(wait)} с`;
     if (this.demo) {
       this.view.x = 22 + Math.sin(t / 14000) * 8;
       this.view.y = 22 + Math.cos(t / 17000) * 6;

@@ -37,6 +37,7 @@ button { font: inherit; color: inherit; }
 .top button, .btn { background: #31505a; border: 2px solid var(--edge-dark); border-top-color: var(--edge); border-left-color: var(--edge); padding: 4px 12px; cursor: pointer; border-radius: 4px; }
 .top button:hover, .btn:hover { background: #3f6873; }
 .top button:active, .btn:active { background: #24404a; }
+.btn:disabled, .btn:disabled:hover { background: #31505a; opacity: 0.45; cursor: default; }
 .top button:focus-visible, .btn:focus-visible, .cell:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
 
 .meter { position: absolute; top: 52px; left: 50%; transform: translateX(-50%); width: 300px; padding: 5px 10px 7px; text-align: center; border-radius: 8px; }
