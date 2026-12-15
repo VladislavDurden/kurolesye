@@ -10,6 +10,7 @@ export const HUMAN = 0;
 export const FOE = 1;
 export const WILD = 2;
 export const CALM = 3;
+export const GAZE = { r: 6.5, half: 0.62 } as const;
 
 export type Trait =
   | 'frogFear'
@@ -36,6 +37,7 @@ export type Trait =
   | 'canteen'
   | 'quiet'
   | 'thief'
+  | 'gazer'
   | 'still';
 
 export interface AttackDef {

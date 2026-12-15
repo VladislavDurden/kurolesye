@@ -6,7 +6,7 @@ import type { SideId } from './types';
 import { LEVELS, World } from './world';
 import { hypot } from './fmath';
 
-export type Theme = 'forest' | 'swamp' | 'city' | 'sky' | 'cave';
+export type Theme = 'forest' | 'swamp' | 'city' | 'sky' | 'cave' | 'office';
 export type Flags = Record<string, string | number | boolean>;
 
 export interface Goal {
@@ -37,6 +37,7 @@ export interface MissionDef {
   brief: string[];
   ink?: string[];
   after?: string;
+  front?: number;
   theme: Theme;
   sides: [SideId, SideId];
   ally?: SideId;
@@ -81,10 +82,10 @@ export class Mission {
     }
     def.setup(this);
     if (def.side) this.goal('side', def.side.goal, true);
-    this.spoonEnt = this.w.list.find((e) => e.def.id === 'spoon') ?? null;
+    this.spoonEnt = this.w.list.find((e) => e.def.id === 'spoon' || e.def.id === 'litera') ?? null;
     const kept = this.kept ?? [];
     this.kept = null;
-    if (kept.length) this.after(4, () => this.say('artem', `Пишу по памяти, а память у меня хорошая: ${kept.join(' и ')} теперь на уровень старше, чем было задумано.`));
+    if (kept.length && !def.front) this.after(4, () => this.say('artem', `Пишу по памяти, а память у меня хорошая: ${kept.join(' и ')} теперь на уровень старше, чем было задумано.`));
   }
 
   get time(): number {
@@ -120,6 +121,7 @@ export class Mission {
     if (!s?.dead) return;
     this.spoonEnt = null;
     this.vars.spoon = 1;
+    if (s.def.id === 'litera') return;
     const line = KAZIMIR[Math.min(KAZIMIR.length - 1, this.spoons)];
     if (this.w.mine(HUMAN, 'kazimir').length) {
       this.after(3, () => this.say('kazimir', line));

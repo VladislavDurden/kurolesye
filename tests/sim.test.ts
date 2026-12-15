@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ABILITIES, BUFFS } from '../src/data/abilities';
 import { FACTIONS, PLAYABLE } from '../src/data/factions';
-import { MISSIONS, BONUS, skirmish } from '../src/data/missions';
+import { BACK, MISSIONS, BONUS, skirmish } from '../src/data/missions';
 import { UNITS, def } from '../src/data/units';
 import { Grid, T } from '../src/sim/grid';
 import { Mission } from '../src/sim/mission';
@@ -207,7 +207,7 @@ describe('бой', () => {
 });
 
 describe('миссии', () => {
-  for (const d of [...MISSIONS, BONUS])
+  for (const d of [...MISSIONS, BONUS, ...BACK])
     it(`${d.n}. ${d.title}: запускается и минуту идёт без ошибок`, () => {
       const m = new Mission(d, { kazna: 'self', medal: 'spared', arepych: 'hunter' }, 8);
       expect(m.goals.length === 0 || m.goals[0].text.length > 0).toBe(true);

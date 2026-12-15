@@ -1,6 +1,7 @@
 import { ABILITIES } from './data/abilities';
 import { PLAYABLE } from './data/factions';
-import { MISSIONS, skirmish } from './data/missions';
+import { after, isOpen, page, skirmish } from './data/missions';
+import { FRONT } from './data/missions/front';
 import { BETWEEN } from './data/missions/between';
 import { lateBarks } from './data/banter';
 import { UNITS, def } from './data/units';
@@ -79,6 +80,7 @@ export class Game {
   private lastGroup = { t: 0, n: -1 };
   private hover = 0;
   private spoons = 0;
+  private letter = false;
   private orderMark: { x: number; y: number; t: number; bad: boolean }[] = [];
   private readonly over: HTMLCanvasElement;
   private readonly root: HTMLElement;
@@ -119,7 +121,7 @@ export class Game {
     this.view.res = this.save.res;
     this.sound.volFx = this.save.fx;
     this.sound.volMusic = this.save.music;
-    const faces = [...Object.keys(UNITS), 'artem', 'diktor'];
+    const faces = [...Object.keys(UNITS), 'artem', 'diktor', 'zapis'];
     const made: Record<string, string> = {};
     this.hud.portraits = new Proxy(made, {
       get: (c, id) => {
@@ -189,6 +191,7 @@ export class Game {
     this.acc = 0;
     this.paused = false;
     this.spoons = 0;
+    this.letter = false;
     this.keys.clear();
     this.view.x = x;
     this.view.y = y + 2;
@@ -233,9 +236,10 @@ export class Game {
 
   startMission(d: MissionDef): void {
     const m = new Mission(d, this.save.flags, this.save.spoons.filter((q) => q !== d.id).length, this.save.diff);
-    if (this.save.spoons.includes(d.id)) m.hideSpoon();
+    if (this.save.spoons.includes(d.id) || this.save.letters.includes(d.id)) m.hideSpoon();
     m.w.list = m.w.list.filter((e) => !e.dead);
     this.demo = false;
+    this.menu.back = !!d.front;
     this.mission = m;
     this.started = { ...this.started, kind: 'mission', def: d };
     this.view.load(m.w, d.theme);
@@ -252,7 +256,7 @@ export class Game {
       this.paused = false;
       this.menu.close();
     };
-    const scene = BETWEEN[d.id];
+    const scene = BETWEEN[d.id] ?? FRONT[d.id];
     if (scene && !this.save.seen.includes(d.id)) {
       this.save.seen = [...this.save.seen, d.id];
       this.persist();
@@ -878,6 +882,11 @@ export class Game {
           break;
         case 'pick':
           this.sound.play('pick');
+          if (e.what === 'litera') {
+            this.letter = true;
+            this.hud.note('Найдена свинцовая литера', false);
+            this.hud.say('tihon', 'Буква от печати. Свинец холодный, а пахнет чернилами. Подошью к делу.');
+          }
           if (e.what === 'spoon' && this.started.def) {
             const id = this.started.def.id;
             this.spoons = 1;
@@ -918,9 +927,11 @@ export class Game {
     if (m && won) {
       const d = m.def;
       if (this.spoons && !this.save.spoons.includes(d.id)) this.save.spoons.push(d.id);
+      if (this.letter && !this.save.letters.includes(d.id)) this.save.letters.push(d.id);
       if (d.id === 'club') this.save.club = true;
       else {
-        this.save.unlocked = Math.max(this.save.unlocked, d.n + 1);
+        if (d.front) this.save.back = Math.max(this.save.back, page(d) + 1);
+        else this.save.unlocked = Math.max(this.save.unlocked, d.n + 1);
         this.save.flags = { ...this.save.flags, ...m.flags };
       }
       const end = m.flags.ending as string | undefined;
@@ -937,8 +948,8 @@ export class Game {
 
   nextMission(): void {
     const d = this.started.def;
-    const n = d ? MISSIONS.find((m) => m.n === d.n + 1) : undefined;
-    if (n) this.startMission(n);
+    const n = d && after(d);
+    if (n && isOpen(this.save, n)) this.startMission(n);
     else this.toMenu();
   }
 

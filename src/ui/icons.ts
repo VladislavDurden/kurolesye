@@ -145,6 +145,20 @@ const SHAPES: Record<string, Draw> = {
     g.fillStyle = '#8a5a2c';
     [6, 11, 16].forEach((x) => path(g, [x, 8, x + 2, 8, x + 1, 13, x - 1, 13]));
   },
+  clip: (g) => {
+    g.lineWidth = 2.4;
+    g.lineCap = 'round';
+    g.beginPath();
+    g.moveTo(15, 7);
+    g.lineTo(15, 16);
+    g.arc(12, 16, 3, 0, Math.PI);
+    g.lineTo(9, 6);
+    g.arc(13, 6, 4, Math.PI, 0);
+    g.lineTo(17, 17);
+    g.arc(12, 17, 5, 0, Math.PI);
+    g.lineTo(7, 9);
+    g.stroke();
+  },
   sheet: (g) => {
     path(g, [5, 2, 15, 2, 19, 6, 19, 22, 5, 22]);
     g.fillStyle = '#1b1830';

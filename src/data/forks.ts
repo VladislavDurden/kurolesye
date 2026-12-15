@@ -41,6 +41,12 @@ export const DUEL: Record<string, Tune> = {
 const f = (id: string, at: 4 | 8, name: string, desc: string, o: Omit<Fork, 'id' | 'at' | 'name' | 'desc'>): Fork => ({ id, at, name, desc, ...o });
 
 export const FORKS: Record<string, Fork[]> = {
+  tihon: [
+    f('pair', 4, 'Вторая скрепка', 'Скрепка держит на треть дольше.', { tune: [{ ab: 'clip', dur: 1.35 }] }),
+    f('vanished', 4, 'Не числюсь нигде', 'Из ведомости пропадает чаще и дольше.', { tune: [{ ab: 'absent', dur: 1.3, cd: 0.8 }] }),
+    f('thickfolder', 8, 'Папка с завязками', 'Папка держится в полтора раза дольше.', { tune: [{ ab: 'folder', dur: 1.5 }] }),
+    f('weekend', 8, 'И в выходной', 'Сверхурочные перезаряжаются на треть быстрее.', { tune: [{ ab: 'overtime', cd: 0.67 }] }),
+  ],
   akaky: [
     f('nofrog', 4, 'Жаба? Пусть квакает', 'Акакий больше не боится жаб.', { drop: ['frogFear'] }),
     f('thick', 4, 'Пыльца гуще', 'Облако пыльцы на треть шире.', { tune: [{ ab: 'pollen', radius: 1.3 }] }),

@@ -3,6 +3,8 @@ import type { Flags } from './sim/mission';
 export interface Save {
   v: 1;
   unlocked: number;
+  back: number;
+  letters: string[];
   flags: Flags;
   spoons: string[];
   endings: string[];
@@ -18,7 +20,7 @@ export interface Save {
 }
 
 const KEY = 'kurolesye.v1';
-const fresh = (): Save => ({ v: 1, unlocked: 1, flags: {}, spoons: [], endings: [], club: false, seen: [], rec: {}, diff: 1, fx: 0.7, music: 0.45, edge: true, res: 2, keys: {} });
+const fresh = (): Save => ({ v: 1, unlocked: 1, back: 1, letters: [], flags: {}, spoons: [], endings: [], club: false, seen: [], rec: {}, diff: 1, fx: 0.7, music: 0.45, edge: true, res: 2, keys: {} });
 
 export const loadSave = (): Save => {
   try {
@@ -37,6 +39,8 @@ export const store = (s: Save): void => {
     return;
   }
 };
+
+export const past = (s: Save, n: number): boolean => s.unlocked > n || (n === 10 && s.endings.length > 0);
 
 export const wipe = (s: Save): Save => ({ ...fresh(), fx: s.fx, music: s.music, edge: s.edge, res: s.res, diff: s.diff, keys: s.keys });
 

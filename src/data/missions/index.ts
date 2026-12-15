@@ -6,12 +6,21 @@ import { CALM, FOE, HUMAN, WILD } from '../../sim/types';
 import type { SideId } from '../../sim/types';
 import { World } from '../../sim/world';
 import { FACTIONS } from '../factions';
+import { past } from '../../save';
+import type { Save } from '../../save';
 import { m1, m2, m3, m4 } from './a';
+import { BACK } from './back';
 import { m5, m6, m7, m8 } from './b';
 import { bonus, m10, m9 } from './c';
 
 export const MISSIONS: readonly MissionDef[] = [m1, m2, m3, m4, m5, m6, m7, m8, m9, m10];
 export const BONUS = bonus;
+export { BACK, LETTERS } from './back';
+
+export const page = (d: MissionDef): number => (d.front ? d.n - 20 : d.n);
+const ALL = import.meta.env?.DEV && typeof location !== 'undefined' && location.search === '?all';
+export const isOpen = (s: Save, d: MissionDef): boolean => ALL || (d.front ? page(d) <= s.back && past(s, d.front) : d.n <= s.unlocked);
+export const after = (d: MissionDef): MissionDef | undefined => (d.front ? BACK : MISSIONS).find((m) => m.n === d.n + 1);
 
 export const skirmish = (a: SideId, b: SideId, diff: number, seed = 5, bots = false, net = false): { w: World; start: { x: number; y: number } } => {
   const p = new Painter(84, 84, T.grass, seed * 31 + 7);

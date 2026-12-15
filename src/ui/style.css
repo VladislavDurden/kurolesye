@@ -145,6 +145,15 @@ button { font: inherit; color: inherit; }
 .card { padding: 16px 18px; border-radius: 10px; }
 .card h2 { margin: 0 0 10px; font: 700 20px Georgia, 'PT Serif', serif; color: var(--gold); }
 .list { display: flex; flex-direction: column; gap: 4px; }
+.tabs { display: flex; gap: 6px; margin: 0 0 12px; }
+.tabs button { flex: 1; padding: 7px 10px; font: 700 18px Georgia, 'PT Serif', serif; color: var(--muted); background: none; border: 0; border-bottom: 2px solid var(--edge-dark); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.tabs button:hover, .tabs button:active { color: #f4ead0; }
+.tabs button[aria-selected='true'] { color: var(--gold); border-color: var(--gold); }
+.card .lead { margin: 0 0 10px; color: #b9a77e; }
+.letters { display: flex; align-items: center; gap: 6px; margin-top: 12px; color: #b9a77e; }
+.letters span { margin-right: 6px; }
+.letters b { width: 30px; padding: 4px 0; text-align: center; font: 700 18px Georgia, 'PT Serif', serif; background: #0f161b; border: 1px solid var(--edge-dark); border-radius: 4px; }
+.letters b.on { color: var(--gold); border-color: var(--gold); }
 .list button { display: flex; gap: 10px; text-align: left; padding: 6px 10px; background: #0f161b; border: 1px solid var(--edge-dark); border-radius: 4px; cursor: pointer; }
 .list button:hover:not(:disabled) { border-color: var(--gold); background: #1d2c33; }
 .list button:disabled { opacity: 0.45; cursor: default; }
@@ -190,6 +199,8 @@ button.blot:active { transform: scale(0.96); }
 .book table { font: 16px Georgia, 'PT Serif', serif; border-spacing: 0; margin-top: 6px; }
 .book td { padding: 3px 20px 3px 0; }
 .ask { display: flex; gap: 18px; }
+.ask b { color: #7a2440; font: 700 17px Georgia, 'PT Serif', serif; }
+.ask p { margin: 4px 0 0; }
 .ask img { width: 96px; height: 96px; image-rendering: pixelated; border: 2px solid #7a6a4a; }
 .keys td:first-child { font-weight: 700; white-space: nowrap; }
 @media (max-height: 760px) { .menu h1 { font-size: 46px; } .menu .sub { margin-bottom: 14px; font-size: 20px; } .list button { padding: 4px 10px; } .stack > * + * { margin-top: 12px; } }

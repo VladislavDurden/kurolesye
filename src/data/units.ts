@@ -102,6 +102,10 @@ hero('yashka', 'Яшка Осмагр', 'city', {
   cost: { kuk: 160, pyl: 70 }, voice: 70, duel: true,
   barks: bk('Записано.|Пары есть? Будут половинки.|Я не ошибка. Я поправка.;Внесу.|Оформлю.|Опечатаю.;Буквы у меня свои, лицо чужое.|Артём написал меня с ошибкой. Я тоже умею.|Подпишите. Нет, вот тут.'),
 });
+hero('tihon', 'Тихон Скрепкин', 'city', {
+  desc: 'Батракан с девятого стола. Столов восемь. Бьёт слабо, зато скрепляет, подшивает и пропадает из ведомости.', hp: 360, speed: 3.3, height: 1.5, sight: 12, attack: { dmg: 13, range: 4.5, cd: 1.3, shot: 'paper' }, abilities: ['clip', 'folder', 'absent', 'overtime'], traits: ['dew'], voice: 250,
+  barks: bk('Девятый стол слушает.|Я только спросить.|Не подскажете, к кому с этим?;Иду по коридору.|Подошью и подойду.|Уже несу.;Я не числюсь, меня нельзя щёлкать.|Сосед бы посмеялся. Кажется, он смеялся.|Запишите: отвлекали от работы.'),
+});
 unit('batrakan', 'Батракан', 'city', {
   desc: 'Перебирает бумажки в Конторке, носит кукичи и пыльцу, строит. Ждёт конца месяца: дадут кукиши.', hp: 160, height: 1.4, attack: { dmg: 5, range: 0.6, cd: 1.4 }, worker: true, cost: { kuk: 60 }, time: 12, sight: 7, xp: 10, builds: ['kontorka', 'stolovaya', 'doska', 'buhg', 'otdel', 'okno'], voice: 300,
   barks: bk('Батракан на связи.|До получки далеко?|Бумажка к бумажке.;Батрачу.|Подошью и приду.|Записал. Потом перепишу.;Кукиши я пробую на зуб. Вас тоже могу.|Премию обещали. Обещание лежит в шкапчике.|Вы не в ведомости.'),
@@ -229,6 +233,9 @@ bld('rychag', 'Рычаг ворот', 'wild', 1, { desc: 'Достаёт тол
 bld('vorota', 'Ворота', 'wild', 2, { desc: 'Заперты с той стороны.', hp: 9999, height: 2.6 });
 bld('zerkalo', 'Зеркало', 'wild', 2, { desc: 'Мутное. В нём кто-то есть.', hp: 9999, height: 2.8 });
 bld('logbob', 'Бобыльник', 'wild', 3, { desc: 'Отсюда лезут бобыли.', hp: 800, height: 1.8 });
+bld('stol', 'Стол', 'wild', 1, { desc: 'Казённый. Стоит парой с соседним.', hp: 9999, height: 1 });
+bld('shkap', 'Шкапчик', 'wild', 1, { desc: 'Личный, но казённый.', hp: 9999, height: 1.8 });
+bld('dver', 'Старая дверь', 'wild', 2, { desc: 'За ней раньше, чем здесь.', hp: 9999, height: 2.8 });
 bld('kazna', 'Казна Медного Града', 'city', 3, { desc: 'Кукичи под замком.', hp: 900, height: 2.4 });
 bld('fonar', 'Жаровня хлева', 'wild', 1, { desc: 'Освещает двор.', hp: 200, height: 1.6 });
 
@@ -244,6 +251,13 @@ unit('kazimir', 'Казимир', 'wild', {
 });
 unit('vyshib', 'Вышибала', 'wild', { desc: 'Охраняет клуб, которого нет.', hp: 900, armor: 5, speed: 2.9, height: 1.8, attack: { dmg: 20, range: 0.7, cd: 1.2 } });
 unit('smotr', 'Смотритель хлева', 'wild', { desc: 'Следит, чтобы сидели ровно.', hp: 300, armor: 1, speed: 2.8, height: 1.7, attack: { dmg: 15, range: 0.7, cd: 1.3 }, voice: 120 });
+unit('kukanoid', 'Куканоид', 'wild', { desc: 'Проверяющий. Ходит без предупреждения. В глаза не смотреть.', hp: 9999, armor: 9, speed: 2.1, height: 2.3, sight: 0, traits: ['gazer', 'quiet', 'loyal'], voice: 45 });
+unit('alesya', 'Кудесница Алеся', 'wild', { desc: 'Заведует отделом квадров. Говорит ласково, вычёркивает быстро.', hp: 9999, speed: 2.8, height: 1.7, traits: ['quiet', 'loyal'], voice: 340 });
+unit('tolik', 'Толик', 'wild', { desc: 'Живёт в подвале. Больше про него ничего не известно.', hp: 9999, speed: 0, height: 1, traits: ['still', 'quiet'], voice: 60 });
+unit('debik', 'Дебик', 'wild', { desc: 'Конторский дух тоски. От его ударов клонит в сон.', hp: 170, speed: 2.4, height: 1.4, xp: 22, attack: { dmg: 10, range: 0.7, cd: 1.6, stun: 0.8, stunCd: 6 }, voice: 70 });
+unit('kredik', 'Кредик', 'wild', { desc: 'Конторский дух тревоги. Суетится и кусает часто.', hp: 105, speed: 3.9, height: 1.1, xp: 22, attack: { dmg: 6, range: 0.6, cd: 0.65 }, voice: 620 });
+unit('bigdebik', 'Большой Дебик', 'wild', { desc: 'Копился с основания Конторки. Падать согласен только вместе с Кредиком.', hp: 760, armor: 2, speed: 2.2, radius: 0.8, height: 2.4, xp: 120, attack: { dmg: 19, range: 0.9, cd: 1.9, splash: 1.3 }, traits: ['loyal', 'boss'], voice: 40 });
+unit('bigkredik', 'Большой Кредик', 'wild', { desc: 'Срок его вышел давно, и это его беспокоит.', hp: 620, armor: 1, speed: 3.2, radius: 0.7, height: 1.9, xp: 120, attack: { dmg: 10, range: 0.8, cd: 0.7 }, traits: ['loyal', 'boss'], voice: 520 });
 unit('filipp', 'Многоликий Филипп', 'wild', { desc: 'Лиц много, мнение одно: не пущу.', hp: 900, armor: 2, speed: 2.8, radius: 0.6, height: 2.1, xp: 150, attack: { dmg: 24, range: 0.8, cd: 1.4 }, traits: ['loyal', 'boss'], voice: 220 });
 unit('osmagr', 'Яшка Осмагр', 'wild', { desc: 'Опечатка, которой дали имя.', hp: 3200, armor: 3, speed: 2.6, radius: 0.9, height: 2.8, xp: 400, attack: { dmg: 42, range: 1, cd: 1.5, splash: 1.5 }, traits: ['loyal', 'boss'], voice: 55 });
 
@@ -251,6 +265,7 @@ node('yablonya', 'Яблоневый сад', { desc: 'Здесь растут �
 node('polyana', 'Пыльцовая поляна', { desc: 'Пыльца. На рассвете собирается быстрее.', res: 'pyl', amount: 1100, height: 1 });
 thing('firefly', 'Светлячок', { desc: 'Возвращает смелость.', traits: ['firefly'] });
 thing('spoon', 'Ложка', { desc: 'Из коллекции синьора Понполомео.', traits: ['spoon'] });
+thing('litera', 'Литера', { desc: 'Свинцовая буква от чьей-то печати.', traits: ['spoon'] });
 thing('sign', 'Вилка-указатель', { desc: 'Указывает. Не всегда туда.', traits: ['quiet'], height: 1.4 });
 thing('koster', 'Костёр', { desc: 'Греет заговорщиков.', traits: ['quiet'] });
 

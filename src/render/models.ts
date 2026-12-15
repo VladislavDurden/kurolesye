@@ -242,6 +242,110 @@ const M: Record<string, Make> = {
     b.box(0.05, 0.36, 0.22, 0xfffaf0, -0.28, 0.62, 0.06, { part: armL, piv: [-0.21, 0.84, 0], rz: -0.12 });
     b.box(0.18, 0.02, 0.22, 0xfffaf0, 0.24, 0.46, 0.12, { part: armR, piv: [0.21, 0.84, 0], rx: 0.3 });
   },
+  tihon(b) {
+    M.batrakan(b);
+    b.box(0.5, 0.05, 0.05, 0x3a2f2a, 0, 1.1, 0.19, { part: head });
+    for (const s of [-1, 1]) b.cyl(0.07, 0.07, 0.03, 0xbfe0ea, s * 0.085, 1.1, 0.2, { part: head, rx: 1.57, glow: true });
+    b.box(0.34, 0.44, 0.13, 0xc9a35c, 0.02, 0.66, -0.25);
+    b.box(0.3, 0.4, 0.15, 0xfffaf0, 0.02, 0.68, -0.25);
+    b.box(0.03, 0.22, 0.03, 0xc8d2e0, -0.12, 0.78, 0.21, { glow: true });
+    b.box(0.09, 0.03, 0.03, 0xc8d2e0, -0.09, 0.88, 0.21, { glow: true });
+  },
+  kukanoid(b) {
+    b.legs(0x1d1a22, 0.13, 0.7, 0.07);
+    b.cone(0.46, 1.5, 0x4a4650, 0, 1.25, 0, { seg: 8 });
+    b.cyl(0.2, 0.3, 0.1, 0x8a2f2a, 0, 1.78, 0);
+    b.ball(0.24, 0xb7a58c, 0, 2.02, 0, { part: head, s: [0.85, 1.25, 0.9] });
+    b.cone(0.2, 0.36, 0x8a6a44, 0, 2.42, 0, { part: head, seg: 6 });
+    for (const s of [-1, 1]) {
+      b.ball(0.1, 0xffd23f, s * 0.12, 2.04, 0.19, { part: head, glow: true, seg: 6 });
+      b.ball(0.04, 0x1a1206, s * 0.12, 2.04, 0.285, { part: head, seg: 4 });
+    }
+    b.box(0.16, 0.025, 0.04, 0x40202a, 0, 1.83, 0.2, { part: head });
+    b.arms(0x4a4650, 0.34, 1.62, 0.95, 0.06);
+    b.box(0.3, 0.4, 0.05, 0xfffaf0, -0.36, 1, 0.16, { part: armL, piv: [-0.34, 1.62, 0] });
+  },
+  alesya(b) {
+    b.cone(0.44, 0.9, 0x5a3f7a, 0, 0.45, 0, { seg: 9 });
+    b.cyl(0.17, 0.22, 0.48, 0xf3d9e2, 0, 0.98, 0);
+    b.ball(0.2, 0xe8bd98, 0, 1.36, 0, { part: head });
+    b.eyes(0.08, 1.4, 0.16, 0.052, { sad: 0.2, lid: 0x7a5aa0 });
+    b.box(0.13, 0.03, 0.04, 0xc23b4a, 0, 1.27, 0.18, { part: head });
+    b.dome(0.235, 0xc9782c, 0, 1.39, -0.04, { part: head });
+    b.ball(0.15, 0xc9782c, 0, 1.64, -0.06, { part: head, seg: 6 });
+    b.box(0.03, 0.26, 0.03, 0xffe27a, 0.1, 1.68, -0.02, { part: head, rz: -0.6, glow: true });
+    b.arms(0xf3d9e2, 0.23, 1.14, 0.42, 0.05);
+    b.cyl(0.05, 0.05, 0.16, 0x6b3f22, 0.23, 0.76, 0.12, { part: armR, piv: [0.23, 1.14, 0] });
+    b.cyl(0.11, 0.11, 0.07, 0xa02f3a, 0.23, 0.66, 0.12, { part: armR, piv: [0.23, 1.14, 0] });
+    b.cyl(0.25, 0.26, 0.07, 0xffffff, 0, 0.78, 0, { team: true });
+  },
+  tolik(b) {
+    b.cyl(0.62, 0.7, 1.2, 0x5a3a2a, 0, 0.6, -0.3, { seg: 8 });
+    b.cyl(0.16, 0.16, 1.5, 0x6a5a50, 0.35, 1.5, -0.4, { seg: 6 });
+    b.box(0.74, 0.52, 0.3, 0x0a080c, 0, 0.52, 0.28);
+    for (const s of [-1, 1]) b.ball(0.085, 0xfff2b0, s * 0.15, 0.56, 0.43, { glow: true, seg: 6 });
+  },
+  debik(b) {
+    b.ball(0.38, 0x8a93a4, 0, 0.62, 0, { part: float, s: [1, 1.15, 0.9], seg: 8 });
+    b.cone(0.3, 0.5, 0x7a8394, 0, 0.28, -0.04, { part: float, rx: 3.14, seg: 6 });
+    b.eyes(0.13, 0.7, 0.31, 0.085, { sad: 0.5, lid: 0x5f687a, part: float });
+    b.box(0.2, 0.03, 0.05, 0x3a4250, 0, 0.5, 0.35, { part: float });
+    b.box(0.42, 0.05, 0.32, 0xfffaf0, 0, 1.04, 0, { part: float, ry: 0.3 });
+    b.box(0.4, 0.05, 0.3, 0xe6dcc4, 0, 1.1, 0, { part: float, ry: -0.1 });
+  },
+  kredik(b) {
+    b.ball(0.26, 0xd9583f, 0, 0.52, 0, { part: float, seg: 7 });
+    for (let i = 0; i < 6; i++) b.cone(0.07, 0.26, 0xf0884a, Math.sin(i * 1.05) * 0.2, 0.74, Math.cos(i * 1.05) * 0.2, { part: float, rx: Math.cos(i * 1.05) * 0.6, rz: -Math.sin(i * 1.05) * 0.6, seg: 4 });
+    b.eyes(0.1, 0.58, 0.21, 0.095, { part: float });
+    b.box(0.14, 0.06, 0.04, 0x3a100a, 0, 0.42, 0.24, { part: float });
+    for (const s of [-1, 1]) b.box(0.05, 0.3, 0.05, 0xd9583f, s * 0.26, 0.44, 0.08, { part: wing, piv: [s * 0.2, 0.5, 0], rz: s * 0.7 });
+  },
+  bigdebik(b) {
+    b.ball(0.78, 0x78819a, 0, 1.1, 0, { part: float, s: [1, 1.15, 0.9], seg: 9 });
+    b.cone(0.6, 0.9, 0x687189, 0, 0.42, -0.06, { part: float, rx: 3.14, seg: 7 });
+    b.eyes(0.27, 1.26, 0.62, 0.17, { sad: 0.55, lid: 0x4f586e, part: float });
+    b.box(0.42, 0.06, 0.08, 0x2c3342, 0, 0.86, 0.7, { part: float });
+    for (let i = 0; i < 5; i++) b.box(0.8, 0.08, 0.6, i % 2 ? 0xfffaf0 : 0xe6dcc4, 0, 1.98 + i * 0.085, 0, { part: float, ry: (i % 3) * 0.25 });
+  },
+  bigkredik(b) {
+    b.ball(0.56, 0xc9452f, 0, 0.98, 0, { part: float, seg: 8 });
+    for (let i = 0; i < 9; i++) b.cone(0.12, 0.5, 0xf0884a, Math.sin(i * 0.7) * 0.42, 1.42, Math.cos(i * 0.7) * 0.42, { part: float, rx: Math.cos(i * 0.7) * 0.6, rz: -Math.sin(i * 0.7) * 0.6, seg: 4 });
+    b.eyes(0.21, 1.1, 0.45, 0.19, { part: float });
+    b.box(0.32, 0.12, 0.06, 0x3a100a, 0, 0.74, 0.5, { part: float });
+    for (const s of [-1, 1]) b.box(0.09, 0.6, 0.09, 0xc9452f, s * 0.58, 0.8, 0.16, { part: wing, piv: [s * 0.45, 0.98, 0], rz: s * 0.7 });
+  },
+  shkap(b) {
+    b.box(0.86, 1.6, 0.5, 0x7a5232, 0, 0.8, -0.1);
+    for (const s of [-1, 1]) b.box(0.36, 1.36, 0.05, 0x946840, s * 0.2, 0.82, 0.16);
+    for (const s of [-1, 1]) b.ball(0.04, 0xf0c14a, s * 0.05, 0.82, 0.2, { seg: 4 });
+    b.box(0.94, 0.1, 0.58, 0x5e3e26, 0, 1.64, -0.1);
+    b.box(0.5, 0.14, 0.36, 0xe6dcc4, 0.1, 1.76, -0.1, { ry: 0.2 });
+    b.box(0.46, 0.1, 0.32, 0xfffaf0, 0.08, 1.88, -0.1, { ry: -0.15 });
+  },
+  dver(b) {
+    b.box(0.26, 2.7, 0.46, 0x4a3a2a, -0.9, 1.35, 0);
+    b.box(0.26, 2.7, 0.46, 0x4a3a2a, 0.9, 1.35, 0);
+    b.box(2.2, 0.3, 0.5, 0x4a3a2a, 0, 2.75, 0);
+    b.box(1.56, 2.5, 0.16, 0x2f5a5c, 0, 1.3, 0);
+    for (const y of [0.75, 1.85]) b.box(1.1, 0.75, 0.2, 0x3d7073, 0, y, 0);
+    b.box(0.06, 2.4, 0.22, 0xbfffe8, 0.76, 1.3, 0, { glow: true });
+    b.ball(0.1, 0xf0c14a, 0.52, 1.28, 0.16, { seg: 6 });
+  },
+  litera(b) {
+    b.box(0.46, 0.5, 0.26, 0x8f979f, 0, 0.62, 0, { part: spin, piv: [0, 0, 0] });
+    b.box(0.34, 0.07, 0.3, 0xffe9a8, 0, 0.76, 0, { part: spin, piv: [0, 0, 0], glow: true });
+    b.box(0.07, 0.34, 0.3, 0xffe9a8, -0.12, 0.62, 0, { part: spin, piv: [0, 0, 0], glow: true });
+  },
+  zapis(b) {
+    b.box(1, 1.1, 0.04, 0xfff6dc, 0, 0.7, 0, { rz: 0.08 });
+    b.box(0.62, 0.07, 0.06, 0x2b2430, 0, 0.78, 0.02, { rz: 0.08 });
+    b.box(0.16, 0.07, 0.06, 0x2b2430, 0.2, 0.6, 0.02, { rz: 0.5 });
+    b.cyl(0.13, 0.13, 0.06, 0xa02f3a, 0.3, 0.36, 0.03, { rx: 1.57 });
+  },
+  papers(b) {
+    for (let i = 0; i < 7; i++) b.box(0.52, 0.09, 0.4, i % 2 ? 0xfffaf0 : 0xe2d6ba, Math.sin(i * 2.1) * 0.06, 0.05 + i * 0.095, Math.cos(i * 1.7) * 0.05, { ry: Math.sin(i * 1.9) * 0.5 });
+    b.box(0.3, 0.02, 0.4, 0xfffaf0, 0.34, 0.02, 0.2, { ry: 0.7 });
+  },
   stol(b) {
     b.box(1.02, 0.07, 0.5, 0x9a6436, 0, 0.5, 0);
     b.box(0.96, 0.34, 0.06, 0x7a4c28, 0, 0.3, 0.2);

@@ -80,6 +80,11 @@ ab('tremolo', 'Тремоло', 'bolt:#8fd8d0', { desc: 'Играет быстр
 ab('serenade', 'Болотная серенада', 'drop:#8fd8d0', { desc: 'Свои на площади слушают и лечатся.', target: 'point', range: 7, radius: 3, cd: 14, mana: 45, ai: 'heal', effects: [{ do: 'zone', fx: 'water', radius: 3, dur: 6, heal: [10, 16, 24] }] });
 ult('overture', 'Болотная увертюра', 'star:#8fd8d0', { desc: 'Враги вокруг засыпают и получают урон, свои спешат.', target: 'self', radius: 6, cd: 100, mana: 100, ai: 'fight', effects: [{ do: 'damage', n: 100, on: 'area', radius: 6 }, { do: 'buff', buff: 'sleep', dur: 3, on: 'area', radius: 6, side: 'enemy' }, { do: 'buff', buff: 'haste', dur: 10, on: 'area', radius: 6, side: 'ally' }] });
 
+ab('clip', 'Скрепка', 'clip:#c8d2e0', { desc: 'Скрепляет врага с местом: урон, и секунды он не двигается.', target: 'enemy', range: 7, cd: 11, mana: 40, ai: 'nuke', effects: [{ do: 'damage', n: [55, 95, 140], on: 'target' }, { do: 'buff', buff: 'stun', dur: [1.5, 2, 2.5], on: 'target' }] });
+ab('folder', 'В папку', 'sheet:#e0b25c', { desc: 'Своих рядом укрывает папка: броня.', price: 'В папке тесно, ходится чуть медленнее.', target: 'self', radius: 4, cd: 16, mana: 45, ai: 'fight', effects: [{ do: 'buff', buff: 'foldered', dur: [7, 9, 12], on: 'area', radius: 4, side: 'ally' }] });
+ab('absent', 'Не числюсь', 'eye:#c8d2e0', { desc: 'Тихона нет в ведомости, и никто его не видит.', price: 'Удар снимает.', target: 'self', cd: 18, mana: 35, ai: 'flee', effects: [{ do: 'buff', buff: 'absent', dur: [5, 8, 11], on: 'self' }] });
+ult('overtime', 'Сверхурочные', 'star:#e0b25c', { desc: 'Клерки выходят из-за столов, а свои рядом спешат домой.', target: 'self', cd: 100, mana: 100, ai: 'fight', effects: [{ do: 'summon', unit: 'klerk', n: 4, dur: 25 }, { do: 'buff', buff: 'haste', dur: 15, on: 'area', radius: 8, side: 'ally' }] });
+
 ab('comb', 'Начёс', 'comb:#e8d9b0', { desc: 'Коронный удар расчёской: большой урон.', target: 'enemy', range: 1.6, cd: 12, mana: 25, ranks: 1, ai: 'nuke', effects: [{ do: 'damage', n: 90, on: 'target' }] });
 ab('bow', 'Смычок', 'note:#8fd8d0', { desc: 'Двенадцать секунд рядом не слышно жаб.', target: 'self', radius: 8, cd: 20, mana: 25, ranks: 1, effects: [{ do: 'buff', buff: 'music', dur: 12, on: 'self' }] });
 
@@ -100,6 +105,8 @@ export const BUFFS: Readonly<Record<string, BuffDef>> = {
   grim: { name: 'Без улыбки', good: false, dmg: 0.8, speed: 0.9 },
   dewstep: { name: 'Идёт по росе', good: true, invis: true, speed: 1.3 },
   vanish: { name: 'Исчез', good: true, invis: true, speed: 1.1 },
+  absent: { name: 'Не числится', good: true, invis: true, speed: 1.15 },
+  foldered: { name: 'В папке', good: true, armor: 7, speed: 0.95 },
   melted: { name: 'Лужа', good: true, invis: true, disarm: true, hps: 22, speed: 0.8 },
   haste: { name: 'Спешит', good: true, speed: 1.3 },
   pressed: { name: 'Нажат', good: true, speed: 1.4, atk: 1.5 },

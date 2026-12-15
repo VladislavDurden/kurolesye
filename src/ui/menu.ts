@@ -1,5 +1,6 @@
 import { FACTIONS, PLAYABLE } from '../data/factions';
-import { BONUS, MISSIONS } from '../data/missions';
+import { after, BACK, BONUS, isOpen, LETTERS, MISSIONS, page } from '../data/missions';
+import { FRONT } from '../data/missions/front';
 import { CAST } from '../data/cast';
 import { BETWEEN } from '../data/missions/between';
 import { ENDINGS } from '../data/missions/c';
@@ -24,6 +25,7 @@ const clock = (t: number): string => `${Math.floor(t / 60)}:${String(t % 60).pad
 export class Menu {
   private onEsc: (() => void) | null = null;
   private screen = '';
+  back = false;
   private attempt = 0;
   private cancel: (() => void) | null = null;
 
@@ -65,14 +67,18 @@ export class Menu {
     const sides = PLAYABLE.map((id) => `<option value="${id}">${FACTIONS[id].name}</option>`).join('');
     this.show(
       `<div class="menu"><h1>Куролесье</h1><div class="sub">Бобыли и Кукичи</div><div class="small-note">Игре тесно. Разверните окно хотя бы до 1280 × 720, иначе буквы мелкие.</div><div class="cols">
-      <div class="card frame"><h2>Летопись</h2><div class="list">${MISSIONS.map((m) => `<button data-a="m" data-n="${m.n}" ${m.n > s.unlocked ? 'disabled' : ''}><b>${m.n}</b><span>${m.n > s.unlocked ? 'Страница ещё не написана' : m.title}</span>${s.spoons.includes(m.id) ? '<i title="Ложка найдена">ложка</i>' : ''}${s.flags[`t_${m.id}`] ? '<i title="Поручение выполнено">поручение</i>' : ''}${s.rec[m.id]?.[1] === 2 ? '<i class="hard" title="Пройдено на сложности «Трудно»">трудно</i>' : ''}</button>`).join('')}
-      <button data-a="club" ${s.spoons.length >= 5 ? '' : 'disabled'}><b>+</b><span>${s.spoons.length >= 5 ? BONUS.title : 'Вкладыш: найдите 5 ложек'}</span></button></div></div>
+      <div class="card frame">${this.books()}</div>
       <div class="stack"><div class="card frame"><h2>Бой</h2><div class="opts"><label for="sa">Вы</label><select id="sa">${sides}</select><label for="sb">Компьютер</label><select id="sb">${sides}</select></div><div class="pair"><button class="btn big" data-a="fight">Против компьютера</button><button class="btn big" data-a="net">С другом по сети</button></div></div>
       <div class="card frame"><h2>Настройки</h2>${this.options()}<div class="acts"><button class="btn" data-a="help">Управление</button><button class="btn" data-a="credits">Титры</button><button class="btn" data-a="wipe">Начать летопись заново</button></div></div>
       <div class="card frame tally"><span>Ложек: ${s.spoons.length} из 10. Поручений: ${MISSIONS.filter((m) => s.flags[`t_${m.id}`]).length} из 10. Концовок: ${s.endings.length} из 3.</span><div class="pair"><button class="btn" data-a="chron">Что записано</button><button class="btn" data-a="cast">Действующие лица</button></div></div></div></div></div>`,
       false,
       {
-        m: (b) => g.startMission(MISSIONS[Number(b.dataset.n) - 1]),
+        m: (b) => g.startMission((this.back ? BACK : MISSIONS)[Number(b.dataset.n) - 1]),
+        side: (b) => {
+          this.back = b.dataset.n === '2';
+          this.main();
+          this.root.querySelector<HTMLElement>(`[data-a="side"][data-n="${this.back ? 2 : 1}"]`)?.focus({ preventScroll: true });
+        },
         club: () => g.startMission(BONUS),
         fight: () => g.startSkirmish((document.getElementById('sa') as HTMLSelectElement).value as SideId, (document.getElementById('sb') as HTMLSelectElement).value as SideId),
         net: () => this.netMenu(),
@@ -85,6 +91,23 @@ export class Menu {
     );
     (document.getElementById('sb') as HTMLSelectElement).value = 'city';
     this.bindOptions();
+  }
+
+  private books(): string {
+    const s = this.g.save;
+    const tab = (n: 1 | 2, name: string): string => `<button role="tab" aria-selected="${this.back === (n === 2)}" data-a="side" data-n="${n}">${name}</button>`;
+    const row = (m: MissionDef, lock: string): string => {
+      const open = isOpen(s, m);
+      const found = s.spoons.includes(m.id) ? '<i title="Ложка найдена">ложка</i>' : s.letters.includes(m.id) ? '<i title="Литера найдена">литера</i>' : '';
+      return `<button data-a="m" data-n="${page(m)}" ${open ? '' : 'disabled'}><b>${page(m)}</b><span>${open ? m.title : lock}</span>${found}${s.flags[`t_${m.id}`] ? '<i title="Поручение выполнено">поручение</i>' : ''}${s.rec[m.id]?.[1] === 2 ? '<i class="hard" title="Пройдено на сложности «Трудно»">трудно</i>' : ''}</button>`;
+    };
+    const tabs = `<div class="tabs" role="tablist">${tab(1, 'Летопись')}${tab(2, 'Оборот')}</div>`;
+    if (!this.back)
+      return `${tabs}<div class="list">${MISSIONS.map((m) => row(m, 'Страница ещё не написана')).join('')}
+      <button data-a="club" ${s.spoons.length >= 5 ? '' : 'disabled'}><b>+</b><span>${s.spoons.length >= 5 ? BONUS.title : 'Вкладыш: найдите 5 ложек'}</span></button></div>`;
+    const rows = BACK.map((m) => row(m, page(m) > s.back ? 'Лист ещё не перевёрнут' : `Сначала запись ${m.front} летописи`));
+    const slots = Object.entries(LETTERS).map(([id, c]) => `<b class="${s.letters.includes(id) ? 'on' : ''}">${s.letters.includes(id) ? c : '·'}</b>`).join('');
+    return `${tabs}<p class="lead">Летопись написана на старых бумагах Конторки. Тихон Скрепкин ищет на обороте соседа по столу.</p><div class="list">${rows.join('')}<button disabled><b>${BACK.length + 1}</b><span>Дальше листы ещё не подшиты</span></button></div><div class="letters" aria-label="Найдено литер: ${s.letters.length} из 6"><span>Печать</span>${slots}</div>`;
   }
 
   private confirmWipe(): void {
@@ -134,12 +157,12 @@ export class Menu {
   }
 
   between(d: MissionDef, go: () => void): void {
-    const sc = BETWEEN[d.id];
+    const sc = BETWEEN[d.id] ?? FRONT[d.id];
     const lines = sc.lines(this.g.save.flags).map(([who, text]) => {
       const f = this.g.hud.face(who);
       return `<div class="ln"><img src="${f.img}" alt=""><div><b>${f.name}</b><p>${text}</p></div></div>`;
     });
-    this.show(`<div class="book page"><h2>Тем временем</h2><div class="where">${sc.where}. Между записями ${d.n - 1} и ${d.n}</div><div class="scene">${lines.join('')}</div><div class="acts"><button class="btn big first" data-a="go">Дальше</button></div></div>`, true, { go }, go);
+    this.show(`<div class="book page"><h2>${d.front ? 'С лицевой стороны' : 'Тем временем'}</h2><div class="where">${sc.where}${d.front ? '' : `. Между записями ${d.n - 1} и ${d.n}`}</div><div class="scene">${lines.join('')}</div><div class="acts"><button class="btn big first" data-a="go">Дальше</button></div></div>`, true, { go }, go);
   }
 
   brief(d: MissionDef, go: () => void): void {
@@ -147,10 +170,10 @@ export class Menu {
     const ink = (p: string): string =>
       p.replace(/\[клякса\]/g, () => {
         const n = k++;
-        return d.ink?.[n] ? `<button class="blot" data-a="ink" data-n="${n}" title="Чернила съедены. Можно поскрести"></button>` : '<span class="blot" title="Чернила съедены"></span>';
+        return d.ink?.[n] ? `<button class="blot" data-a="ink" data-n="${n}" title="${d.front ? 'Замазано' : 'Чернила съедены'}. Можно поскрести"></button>` : '<span class="blot" title="Чернила съедены"></span>';
       });
-    const reread = BETWEEN[d.id] && this.g.save.seen.includes(d.id);
-    this.show(`<div class="book page"><h2>${d.n <= 10 ? `${d.n}. ` : ''}${d.title}</h2><div class="where">${d.place}</div>${d.brief.map((p) => `<p>${ink(p)}</p>`).join('')}${d.side ? `<p class="task">Поручение по желанию: ${d.side.goal.replace(/: \d+ из \d+$/, '')}.${this.g.save.flags[`t_${d.id}`] ? ' Уже выполнено.' : ''}</p>` : ''}<div class="acts"><button class="btn big first" data-a="go">В Зазеркалье</button>${reread ? '<button class="btn big alt" data-a="scene">Тем временем</button>' : ''}<button class="btn big alt" data-a="menu">Закрыть летопись</button></div></div>`, true, {
+    const reread = (BETWEEN[d.id] ?? FRONT[d.id]) && this.g.save.seen.includes(d.id);
+    this.show(`<div class="book page"><h2>${d.id === BONUS.id ? '' : `${page(d)}. `}${d.title}</h2><div class="where">${d.place}</div>${d.brief.map((p) => `<p>${ink(p)}</p>`).join('')}${d.side ? `<p class="task">Поручение по желанию: ${d.side.goal.replace(/: \d+ из \d+$/, '')}.${this.g.save.flags[`t_${d.id}`] ? ' Уже выполнено.' : ''}</p>` : ''}<div class="acts"><button class="btn big first" data-a="go">В Зазеркалье</button>${reread ? `<button class="btn big alt" data-a="scene">${d.front ? 'С лицевой стороны' : 'Тем временем'}</button>` : ''}<button class="btn big alt" data-a="menu">Закрыть летопись</button></div></div>`, true, {
       go,
       menu: () => this.g.toMenu(),
       scene: () => this.between(d, () => this.brief(d, go)),
@@ -268,17 +291,19 @@ export class Menu {
   }
 
   choose(c: Choice, pick: (i: number) => void): void {
-    this.show(`<div class="book page"><div class="ask"><img src="${this.g.hud.portraits[c.who] ?? ''}" alt=""><p>${c.text}</p></div>${c.options.map((o, i) => `<button class="btn wide" data-a="pick" data-n="${i}">${o}</button>`).join('')}</div>`, true, { pick: (b) => pick(Number(b.dataset.n)) });
+    this.show(`<div class="book page"><div class="ask"><img src="${this.g.hud.portraits[c.who] ?? ''}" alt=""><div><b>${this.g.hud.face(c.who).name}</b><p>${c.text}</p></div></div>${c.options.map((o, i) => `<button class="btn wide" data-a="pick" data-n="${i}">${o}</button>`).join('')}</div>`, true, { pick: (b) => pick(Number(b.dataset.n)) });
   }
 
   result(won: boolean, text: string, m: Mission | null, w: World, rec?: { best: number; prev: number | null }): void {
     const s = w.players[w.me].stats;
     const t = Math.floor(w.tick / 20);
-    const last = !m || m.def.n >= 10;
+    const next = m ? after(m.def) : undefined;
+    const last = !next || !isOpen(this.g.save, next);
+    const wait = won && m?.def.front ? (next ? (last ? `Следующий лист откроется, когда в летописи будет запись ${next.front}.` : '') : 'Дальше листы ещё не подшиты. Продолжение будет.') : '';
     this.show(
       `<div class="book page"><h2>${won ? 'Записано' : 'Страница испорчена'}</h2><div class="where">${m ? m.def.title : this.g.online ? 'Бой с другом' : 'Бой'}</div><p>${text}</p>${won && m?.def.after ? `<p><i>${blots(m.def.after)}</i></p>` : ''}
-      ${m ? `<table><tr><td>Время</td><td>${clock(t)}</td></tr>${rec ? `<tr><td>Лучшее время</td><td>${clock(rec.best)}${rec.prev !== null && t < rec.prev ? ` <b class="rec-new">новый рекорд, было ${clock(rec.prev)}</b>` : ''}</td></tr>` : ''}<tr><td>Ококано бобылей</td><td>${s.koked}</td></tr><tr><td>Нанято окумеканных</td><td>${s.hired}</td></tr><tr><td>Забрано в хлев</td><td>${s.lost}</td></tr>${m?.def.side ? `<tr><td>Поручение</td><td>${m.side === 'done' ? 'выполнено' : 'не выполнено'}</td></tr>` : ''}</table>` : this.duel(w)}${won && m?.def.side && m.side === 'done' ? `<p class="task">Летопись запомнит: ${m.def.side.gift}.</p>` : ''}
-      <div class="acts">${this.g.online ? (this.g.net?.live ? '<button class="btn big first" data-a="lobby">Ещё бой</button>' : '') : `${won && !last ? '<button class="btn big first" data-a="next">Следующая страница</button>' : ''}${won ? '' : '<button class="btn big first" data-a="again">Переписать</button>'}`}<button class="btn big alt" data-a="menu">В меню</button></div></div>`,
+      ${m ? `<table><tr><td>Время</td><td>${clock(t)}</td></tr>${rec ? `<tr><td>Лучшее время</td><td>${clock(rec.best)}${rec.prev !== null && t < rec.prev ? ` <b class="rec-new">новый рекорд, было ${clock(rec.prev)}</b>` : ''}</td></tr>` : ''}<tr><td>Ококано бобылей</td><td>${s.koked}</td></tr><tr><td>Нанято окумеканных</td><td>${s.hired}</td></tr><tr><td>Забрано в хлев</td><td>${s.lost}</td></tr>${m?.def.side ? `<tr><td>Поручение</td><td>${m.side === 'done' ? 'выполнено' : 'не выполнено'}</td></tr>` : ''}</table>` : this.duel(w)}${won && m?.def.side && m.side === 'done' ? `<p class="task">Летопись запомнит: ${m.def.side.gift}.</p>` : ''}${wait ? `<p class="task">${wait}</p>` : ''}
+      <div class="acts">${this.g.online ? (this.g.net?.live ? '<button class="btn big first" data-a="lobby">Ещё бой</button>' : '') : `${won && !last ? `<button class="btn big first" data-a="next">${m?.def.front ? 'Следующий лист' : 'Следующая страница'}</button>` : ''}${won ? '' : '<button class="btn big first" data-a="again">Переписать</button>'}`}<button class="btn big alt" data-a="menu">В меню</button></div></div>`,
       true,
       { next: () => this.g.nextMission(), again: () => this.g.restart(), lobby: () => this.g.toLobby(), menu: () => this.g.toMenu() },
     );
@@ -382,12 +407,24 @@ export class Menu {
         return `<div class="rec"><b>${m.n}. ${m.title}</b>${notes.map((q) => `<span>${q}</span>`).join('')}</div>`;
       })
       .join('');
+    const told: Record<string, string[]> = {
+      k1: [f.alesya === 'asked' ? 'Алесе задан прямой вопрос.' : f.alesya === 'quiet' ? 'Алесе сказано, что ошиблись дверью.' : ''],
+      k2: [
+        f.north === 'told' ? 'Роще сказано, что северная дорога пуста.' : f.north === 'silent' ? 'Роща так и сидит на северной дороге.' : '',
+        f.sack === 'seen' ? 'Мешок Эдгара развязан. Оттуда посмотрели.' : f.sack === 'blind' ? 'Мешок Эдгара проштампован не глядя.' : '',
+        f.pear === 'asked' ? 'Про глаз у груши спросили.' : f.pear === 'wrote' ? 'Накладная на грушу выписана.' : '',
+      ],
+      k3: [f.tolik === 'fed' ? 'Толик накормлен.' : f.tolik === 'lied' ? 'Толику сказано, что мякиша нет.' : '', f.clip === true ? 'Пацаноиду дана скрепка.' : ''],
+    };
+    const sheets = BACK.filter((m) => page(m) < s.back)
+      .map((m) => `<div class="rec"><b>${page(m)}. ${m.title}</b>${[...told[m.id].filter(Boolean), m.side ? (f[`t_${m.id}`] ? `Поручение выполнено: ${m.side.gift}.` : 'Поручение не выполнено.') : '', s.letters.includes(m.id) ? 'Литера найдена.' : '', s.rec[m.id] ? `Лучшее время ${clock(s.rec[m.id][0])}, сложность «${LEVEL[s.rec[m.id][1]]}».` : ''].filter(Boolean).map((q) => `<span>${q}</span>`).join('')}</div>`)
+      .join('');
     const heroes = Object.entries(f)
       .filter(([k]) => k.startsWith('xp_') && UNITS[k.slice(3)])
       .map(([k, v]) => `${UNITS[k.slice(3)].name}, уровень ${LEVELS.filter((q) => Number(v) >= q).length}`);
     const ends = s.endings.map((k) => ENDINGS[k as keyof typeof ENDINGS]?.title).filter(Boolean);
     this.show(
-      `<div class="book page"><h2>Что записано</h2><div class="where">Летопись Артёма, чистовик</div>${rows || '<p>Пока не записано ни одной страницы.</p>'}${heroes.length ? `<h3>Герои</h3><p class="fate">${heroes.join('. ')}.</p>` : ''}${ends.length ? `<h3>Концовки</h3><p class="fate">${ends.map((q) => `«${q}»`).join(', ')}.</p>` : ''}${s.club ? '<p class="fate">Вкладыш прочитан: Евген попал в клуб.</p>' : ''}<div class="acts"><button class="btn big first" data-a="back">Закрыть</button></div></div>`,
+      `<div class="book page"><h2>Что записано</h2><div class="where">Летопись Артёма, чистовик</div>${rows || '<p>Пока не записано ни одной страницы.</p>'}${sheets ? `<h3>Оборот</h3>${sheets}` : ''}${heroes.length ? `<h3>Герои</h3><p class="fate">${heroes.join('. ')}.</p>` : ''}${ends.length ? `<h3>Концовки</h3><p class="fate">${ends.map((q) => `«${q}»`).join(', ')}.</p>` : ''}${s.club ? '<p class="fate">Вкладыш прочитан: Евген попал в клуб.</p>' : ''}<div class="acts"><button class="btn big first" data-a="back">Закрыть</button></div></div>`,
       true,
       { back },
       back,

@@ -4,7 +4,7 @@ import { UNITS, def } from '../data/units';
 import type { Entity } from '../sim/entity';
 import { T } from '../sim/grid';
 import type { Theme } from '../sim/mission';
-import { CALM, HUMAN } from '../sim/types';
+import { CALM, GAZE, HUMAN } from '../sim/types';
 import type { Ev } from '../sim/types';
 import type { World } from '../sim/world';
 import { grainTexture, landMaterial, uniforms, unitMaterial } from './material';
@@ -26,6 +26,7 @@ const LOOKS: Record<Theme, Look> = {
   swamp: { ground: [0x687a44, 0x8a7448, 0x35503a, 0x46553a, 0x6a6470, 0x66ab98, 0x625c38, 0x837a66], dark: 0x161d1c, sun: [0.66, 0.66, 0.42], amb: [0.56, 0.62, 0.56], trees: ['tree3', 'tree3', 'tree2'], water: 0x4a6f48 },
   city: { ground: [0x8c8650, 0xa97e52, 0x3d5f66, 0x66703f, 0x77707c, 0x66ab98, 0x7d6a45, 0xb9875a], dark: 0x241a20, sun: [0.8, 0.62, 0.4], amb: [0.6, 0.55, 0.6], trees: ['cypress', 'cypress', 'tree1'], water: 0x3f7f86 },
   sky: { ground: [0xb07a98, 0xe0bd94, 0x2a2450, 0x9a6686, 0x8a7a90, 0x66ab98, 0xc98fa8, 0xd9c0c8], dark: 0x151230, sun: [0.45, 0.5, 0.75], amb: [0.5, 0.5, 0.78], trees: ['candy'], water: 0x1c1a40 },
+  office: { ground: [0x56825c, 0xd2b07c, 0x2f4450, 0x35584a, 0x7f8a78, 0x9a7448, 0x5c4a42, 0x9a7448], dark: 0x15110f, sun: [0.72, 0.6, 0.44], amb: [0.66, 0.6, 0.58], trees: ['tree1', 'tree2'], water: 0x2f4450 },
   cave: { ground: [0x5f5266, 0x6b5a50, 0x1f4450, 0x3a3344, 0x383044, 0x6e2f42, 0x5c4a42, 0x766682], dark: 0x0e0a16, sun: [0.6, 0.5, 0.6], amb: [0.7, 0.64, 0.8], trees: ['shroom'], water: 0x1f6f80 },
 };
 
@@ -172,6 +173,7 @@ export class View {
   private ringMesh: THREE.InstancedMesh;
   private shadow: THREE.InstancedMesh;
   private beam: THREE.InstancedMesh;
+  private gazeMesh: THREE.InstancedMesh;
   private signs = new Map<number, THREE.Mesh>();
   private signTex: THREE.CanvasTexture | null = null;
   private water: THREE.Mesh | null = null;
@@ -209,11 +211,15 @@ export class View {
       m.frustumCulled = false;
     }
     this.shadow.frustumCulled = false;
+    const fg = new THREE.CircleGeometry(GAZE.r, 12, -Math.PI / 2 - GAZE.half, GAZE.half * 2);
+    fg.rotateX(-Math.PI / 2);
+    this.gazeMesh = new THREE.InstancedMesh(fg, new THREE.MeshBasicMaterial({ color: 0x8a5a10, transparent: true, opacity: 0.55, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending }), 12);
+    this.gazeMesh.frustumCulled = false;
     const cg = new THREE.CylinderGeometry(0.4, 3.5, 22, 14, 1, true);
     cg.translate(0, 11, 0);
     this.onoCone = new THREE.Mesh(cg, new THREE.MeshBasicMaterial({ color: 0x6a5a10, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
     this.onoCone.visible = false;
-    this.scene.add(this.shadow, this.bitMesh, this.ringMesh, this.beam, this.onoCone);
+    this.scene.add(this.shadow, this.bitMesh, this.ringMesh, this.beam, this.gazeMesh, this.onoCone);
   }
 
   resize(): void {
@@ -294,6 +300,7 @@ export class View {
     const pos = new Float32Array(W * H * 3);
     const col = new Float32Array(W * H * 3);
     const sky = this.theme === 'sky';
+    const indoor = this.theme === 'cave' || this.theme === 'office';
     for (let y = 0; y < H; y++)
       for (let x = 0; x < W; x++) {
         const i = y * W + x;
@@ -303,9 +310,9 @@ export class View {
         const rocky = ts.filter((t) => t === T.rock).length;
         if (!wet) h = Math.max(h, -0.1);
         if (wet && !sky) h -= wet * 0.14;
-        if (this.theme === 'cave' && rocky >= 3) h += rocky === 4 ? 1.5 + this.rnd(x, y, 3) * 0.7 : 0.7;
+        if (indoor && rocky >= 3) h += rocky === 4 ? 1.5 + (this.theme === 'cave' ? this.rnd(x, y, 3) * 0.7 : 0.3) : 0.7;
         if (ts.some((t) => t === T.path || t === T.stone)) h *= 0.4;
-        if (this.theme === 'cave' && (!x || !y || x === W - 1 || y === H - 1)) h = -0.8;
+        if (indoor && (!x || !y || x === W - 1 || y === H - 1)) h = -0.8;
         this.hgt[i] = h;
         pos.set([x, h, y], i * 3);
         let r = 0;
@@ -343,6 +350,17 @@ export class View {
     geo.setIndex(idx);
     const flat = geo.toNonIndexed();
     flat.computeVertexNormals();
+    if (this.theme === 'office') {
+      const paint = flat.attributes.color as THREE.BufferAttribute;
+      for (let i = 0; i < grid.w * grid.h; i++) {
+        const t = grid.terrain[i];
+        if (t === T.grass || t === T.tree) continue;
+        const x = i % grid.w;
+        const y = Math.floor(i / grid.w);
+        const k = (t === T.rock ? 0.97 + this.rnd(x, y, 1) * 0.06 : (x + y) % 2 ? 1.06 : 0.9) / 255;
+        for (let q = 0; q < 6; q++) paint.setXYZ(i * 6 + q, ((pal[t] >> 16) & 255) * k, ((pal[t] >> 8) & 255) * k, (pal[t] & 255) * k);
+      }
+    }
     const mesh = new THREE.Mesh(flat, landMaterial);
     this.scene.add(mesh);
     this.land.push(mesh);
@@ -392,15 +410,16 @@ export class View {
         if (t === T.tree) {
           if (q < 0.78) add(this.look.trees[Math.floor(this.rnd(x, y, 11) * this.look.trees.length)], jx, jy, 0.75 + this.rnd(x, y, 12) * 0.6, turn);
         } else if (t === T.rock) {
+          if (this.theme === 'office') continue;
           if (this.theme === 'cave') {
             const edge = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => grid.inside(x + dx, y + dy) && grid.terrain[(y + dy) * grid.w + x + dx] !== T.rock);
             if (edge && q < 0.2) add('shroom', jx, jy, 0.8 + q * 2, turn);
           } else add('rock', jx, jy, 0.9 + q * 0.6, turn);
         } else if (t === T.dew) {
-          const id = this.theme === 'cave' ? 'curtain' : 'dew';
+          const id = this.theme === 'cave' ? 'curtain' : this.theme === 'office' ? 'papers' : 'dew';
           add(id, x + 0.3 + q * 0.2, y + 0.3, 0.85 + q * 0.4, turn);
           add(id, x + 0.75, y + 0.65 + q * 0.2, 0.8 + q * 0.4, turn + 2);
-        } else if (t === T.grass && q < 0.1 && this.theme !== 'cave') add('tuft', jx, jy, 0.8 + q * 6, turn);
+        } else if (t === T.grass && q < 0.1 && this.theme !== 'cave' && this.theme !== 'office') add('tuft', jx, jy, 0.8 + q * 6, turn);
         else if (t === T.mud && q < 0.12) add(this.theme === 'swamp' || this.theme === 'forest' ? 'reed' : 'tuft', jx, jy, 0.9, turn);
       }
     for (const [id, list] of put) {
@@ -570,6 +589,7 @@ export class View {
     this.camera.updateMatrixWorld();
 
     let ns = 0;
+    let ng = 0;
     let nr = 0;
     const ringAt = (x: number, y: number, r: number, c: number, fade = 1) => {
       if (nr >= 260) return;
@@ -625,6 +645,10 @@ export class View {
       if (sel.has(e.id)) ringAt(x, y, e.def.size ? e.def.radius * 1.25 : e.def.radius + 0.16, e.owner === w.me ? 0x57e06a : w.hostile(w.me, e.owner) ? 0xff5b4a : 0xe8c84a);
       else if (hover === e.id) ringAt(x, y, e.def.size ? e.def.radius * 1.25 : e.def.radius + 0.16, w.hostile(w.me, e.owner) ? 0xa03a30 : 0x8a8a6a, 0.6);
       if (e.def.hero && e.owner === w.me && e.isUnit) ringAt(x, y, e.def.radius + 0.3, 0xb89a3a, 0.35);
+      if (e.has('gazer') && !e.buff('sleep') && ng < 12) {
+        tmpM.compose(tmpP.set(x, this.height(x, y) + 0.12, y), tmpQ.setFromEuler(tmpE.set(0, face, 0)), tmpS.set(1, 1, 1));
+        this.gazeMesh.setMatrixAt(ng++, tmpM);
+      }
       if (e.buff('music')) ringAt(x, y, 8 + Math.sin(this.time * 4) * 0.2, 0x8fd8d0, 0.5);
       if (e.kok === 1 && Math.random() < 0.2) this.puff(x, y, 1.1, 0xffe27a, 1, 0.8, 0.09, 0.5);
       if (e.thanks) ringAt(x, y, 0.9 + Math.sin(this.time * 8) * 0.15, 0xffd166);
@@ -689,6 +713,8 @@ export class View {
     this.ringMesh.instanceMatrix.needsUpdate = true;
     this.ringMesh.instanceColor!.needsUpdate = true;
     this.shadow.count = ns;
+    this.gazeMesh.count = ng;
+    this.gazeMesh.instanceMatrix.needsUpdate = true;
     this.shadow.instanceMatrix.needsUpdate = true;
 
     let n = 0;
@@ -819,7 +845,7 @@ export class View {
       const bb = geometry(id).boundingBox!;
       const c = bb.getCenter(new THREE.Vector3());
       const s = bb.getSize(new THREE.Vector3());
-      const head = d.kind === 'unit' && id !== 'diktor' && s.y > 1.1;
+      const head = d.kind === 'unit' && id !== 'diktor' && id !== 'tolik' && s.y > 1.1;
       const fit = head ? Math.max(0.75, s.y * 0.58) : Math.max(s.x, s.y, s.z) * 1.02;
       const ty = head ? bb.max.y - fit * 0.5 : c.y;
       const dist = fit / 2 / Math.tan((15 * Math.PI) / 180) + s.z * 0.3;
