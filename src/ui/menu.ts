@@ -12,7 +12,7 @@ import type { Choice, Ending, Mission, MissionDef } from '../sim/mission';
 import { HUMAN } from '../sim/types';
 import type { SideId } from '../sim/types';
 import { ARMY_EVERY, LEVELS } from '../sim/world';
-import { host, invite, join, kindOf, pickCode, tab } from '../net/link';
+import { host, invite, isLocal, join, kindOf, pickCode, SITE, tab } from '../net/link';
 import type { Link } from '../net/wire';
 import type { Session } from '../net/session';
 import type { World } from '../sim/world';
@@ -461,7 +461,20 @@ export class Menu {
       <div class="acts"><button class="btn big first" data-a="host">Создать игру</button><button class="btn big" data-a="join">Подключиться по коду</button></div>
       <div class="acts"><button class="btn" data-a="tab">Две вкладки этого браузера</button><button class="btn alt" data-a="back">Назад</button></div></div>`,
       true,
-      { host: () => this.netHost(), join: () => this.netJoin(), tab: () => this.netTab(), back },
+      { host: () => (isLocal(location.hostname) ? this.netLocal() : this.netHost()), join: () => this.netJoin(), tab: () => this.netTab(), back },
+      back,
+    );
+  }
+
+  private netLocal(): void {
+    const back = () => this.netMenu();
+    this.show(
+      `<div class="book page"><h2>Отсюда друга не позвать</h2><p>Игра открыта с вашего компьютера, по адресу ${location.host || 'файла'}. Ссылка с таким адресом у друга не откроется.</p>
+      <p>Откройте игру на сайте и создайте бой там: «С другом по сети», затем «Создать игру». Друг тоже должен играть с сайта, иначе версии не совпадут.</p>
+      <div class="acts"><button class="btn big first" data-a="site">Открыть на сайте</button></div>
+      <div class="acts"><button class="btn" data-a="here">Создать здесь, для проверки на этом компьютере</button><button class="btn alt" data-a="back">Назад</button></div></div>`,
+      true,
+      { site: () => void window.open(SITE, '_blank', 'noopener'), here: () => this.netHost(), back },
       back,
     );
   }

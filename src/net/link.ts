@@ -33,6 +33,10 @@ const encode = async (d: RTCSessionDescriptionInit): Promise<string> => PREFIX +
 
 export const pickCode = (text: string): string | null => /KRL1\.[A-Za-z0-9_-]+/.exec(text.replace(/\s+/g, ''))?.[0] ?? null;
 
+export const SITE = 'https://vladislavdurden.github.io/kurolesye/';
+
+export const isLocal = (name: string): boolean => name === '' || name === '[::1]' || /^127\./.test(name) || /(^|\.)localhost$/.test(name);
+
 export const invite = (code: string): string => `${location.origin}${location.pathname}#join=${code}`;
 
 const read = async (text: string): Promise<{ t: string; s: string }> => {

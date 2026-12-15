@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { skirmish } from '../src/data/missions';
 import { atan2, cos, hypot, sin } from '../src/sim/fmath';
 import { replay } from '../src/sim/replay';
+import { isLocal } from '../src/net/link';
 import { Lockstep } from '../src/net/lockstep';
 import { leadFor, PAUSES, Session } from '../src/net/session';
 import { clean } from '../src/net/wire';
@@ -23,6 +24,13 @@ describe('своя тригонометрия', () => {
     expect(atan2(0, 0)).toBe(0);
     expect(atan2(1, 0)).toBeCloseTo(Math.PI / 2, 14);
     expect(atan2(0, -1)).toBeCloseTo(Math.PI, 14);
+  });
+});
+
+describe('адрес для приглашения', () => {
+  it('отличает локальный адрес от сайта', () => {
+    for (const a of ['localhost', 'app.localhost', '127.0.0.1', '[::1]', '']) expect(isLocal(a)).toBe(true);
+    for (const a of ['vladislavdurden.github.io', 'localhost.example.com', '192.168.1.5']) expect(isLocal(a)).toBe(false);
   });
 });
 
