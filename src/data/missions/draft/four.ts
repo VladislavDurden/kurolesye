@@ -61,7 +61,7 @@ export const p13: MissionDef = {
     m.vars.wave = 0;
     m.vars.next = [130, 110, 95][w.diff];
     m.goal('hold', 'Продержитесь, пока плетут верёвку: волна 0 из 7');
-    m.goal('smoke', 'По желанию: погасите дымари на востоке, волны станут меньше', true);
+    m.goal('smoke', 'Погасите дымари на востоке, волны станут меньше', true);
     say(m, 0.5, [
       ['mishen', 'Верёвку начинаем с середины. С концов начинают те, кто торопится.'],
       ['chenya', 'Место хорошее. Копать легко. Я уже немного начал.'],
@@ -233,7 +233,7 @@ export const p14: MissionDef = {
     m.group(['kukush', 'kukush', 'zhvach', 'zhvach'], FOE, 20, 15);
     m.group(['sovyan', 'zaplut', 'zhvach'], FOE, 73, 46);
     m.add('kuboid', CALM, 74, 12, { tag: 'kuboid' });
-    const hp = [5000, 5400, 5400][d];
+    const hp = [6200, 6800, 7000][d];
     m.add('evlamp', FOE, 68, 17, { tag: 'evlamp', hp, maxHp: hp, face: -0.6 });
     m.group(['yazva', 'yazva', 'zaplut', ...many(Math.min(1, d), 'zaplut')], FOE, 66, 21, { tag: 'suite' });
     for (let i = 0; i < 3; i++) m.add('grigoriy', CALM, 29 + i * 1.5, 34.5, { passive: true, tag: 'grig' });
@@ -389,6 +389,7 @@ export const son: MissionDef = {
   setup(m) {
     m.w.rules.gentle = true;
     m.begin(12, 22);
+    m.w.players[HUMAN].reveal = 1e9;
     const t = m.add('myasochka', HUMAN, 12, 22);
     m.level(t, 4);
     for (const a of ['snort', 'flop', 'nap']) m.w.learn(t, a);

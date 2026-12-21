@@ -180,6 +180,7 @@ export const p10: MissionDef = {
   setup(m) {
     m.w.rules.gentle = true;
     m.begin(22, 21);
+    m.w.players[HUMAN].reveal = 1e9;
     trio(m, 20, 20, 6);
     m.group(['valentin', 'syrok', 'syrok', 'syrok', 'terka'], HUMAN, 17, 24);
     if (m.flags.rimma === 'free') m.add('rimma', HUMAN, 18, 15);

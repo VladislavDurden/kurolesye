@@ -286,6 +286,7 @@ export const p7: MissionDef = {
   setup(m) {
     m.w.rules.gentle = true;
     m.begin(23, 27);
+    m.w.players[HUMAN].reveal = 1e9;
     trio(m, 23, 29, 5);
     m.group(['valentin', 'syrok', 'syrok', 'terka'], HUMAN, 20, 26);
     m.add('mishen', CALM, 27, 24, { passive: true });
@@ -404,6 +405,7 @@ export const p8: MissionDef = {
     ['first', (m) => (m.vars.led ?? 0) >= 1, (m) => m.say('valentin', 'Идёт. Молчит, но идёт. Это доверие.')],
     ['lure', (m) => (m.vars.lost ?? 0) >= 1, (m) => m.talk([['sovyan', 'Пойдём. Там хорошо. Там никого.'], ['artem', 'Совянин увёл полипа. Отгоните его, полип постоит и вернётся.']])],
     ['ten', (m) => (m.vars.in ?? 0) >= 10 && m.time > (m.vars.full ?? 1e9), (m) => {
+      m.goal('ten', 'Соберите полипов на поляне: десять есть, говорят');
       m.done('ten');
       if (m.vars.in >= 14) m.sideDone();
       else m.sideFail();
