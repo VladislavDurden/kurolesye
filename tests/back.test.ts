@@ -250,7 +250,7 @@ describe('оборот: связь с первой кампанией', () => {
   });
 
   it('оборот открывается после своей записи и по порядку', () => {
-    const s: Save = { v: 1, unlocked: 1, back: 1, letters: [], flags: {}, spoons: [], endings: [], club: false, seen: [], rec: {}, diff: 1, fx: 1, music: 1, edge: true, res: 2, keys: {} };
+    const s: Save = { v: 1, unlocked: 1, back: 1, letters: [], draft: 1, cakes: [], last: [], son: false, flags: {}, spoons: [], endings: [], club: false, seen: [], rec: {}, diff: 1, fx: 1, music: 1, edge: true, res: 2, keys: {} };
     const open = (o: Partial<Save>): number[] => BACK.filter((d) => isOpen({ ...s, ...o }, d)).map(page);
     expect(open({})).toEqual([]);
     expect(open({ unlocked: 2 })).toEqual([1]);

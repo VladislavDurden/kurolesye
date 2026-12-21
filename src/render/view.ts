@@ -27,6 +27,11 @@ const LOOKS: Record<Theme, Look> = {
   city: { ground: [0x8c8650, 0xa97e52, 0x3d5f66, 0x66703f, 0x77707c, 0x66ab98, 0x7d6a45, 0xb9875a], dark: 0x241a20, sun: [0.8, 0.62, 0.4], amb: [0.6, 0.55, 0.6], trees: ['cypress', 'cypress', 'tree1'], water: 0x3f7f86 },
   sky: { ground: [0xb07a98, 0xe0bd94, 0x2a2450, 0x9a6686, 0x8a7a90, 0x66ab98, 0xc98fa8, 0xd9c0c8], dark: 0x151230, sun: [0.45, 0.5, 0.75], amb: [0.5, 0.5, 0.78], trees: ['candy'], water: 0x1c1a40 },
   office: { ground: [0x56825c, 0xd2b07c, 0x2f4450, 0x35584a, 0x7f8a78, 0x9a7448, 0x5c4a42, 0x9a7448], dark: 0x15110f, sun: [0.72, 0.6, 0.44], amb: [0.66, 0.6, 0.58], trees: ['tree1', 'tree2'], water: 0x2f4450 },
+  mist: { ground: [0x6f8478, 0xa79a86, 0x4a6a72, 0x5a6e66, 0x7b7c82, 0x7fb3a4, 0x74705c, 0x99958e], dark: 0x9fabb0, sun: [0.5, 0.52, 0.5], amb: [0.66, 0.7, 0.74], trees: ['tree1', 'tree3', 'tree2'], water: 0x5f8790 },
+  desert: { ground: [0xd6ab62, 0xbd8d50, 0xb23a1c, 0xc79a52, 0x8d6a52, 0x7fb06a, 0xb98a55, 0xb9a284], dark: 0x2a1720, sun: [0.86, 0.66, 0.42], amb: [0.62, 0.52, 0.56], trees: ['kaktus', 'kaktus', 'kosti'], water: 0xff6a24 },
+  bread: { ground: [0x8f9e55, 0xdcbb7c, 0x4f8a96, 0xa98d4c, 0x8a7a6a, 0x66ab98, 0x86683f, 0xc9ab7e], dark: 0x231a1c, sun: [0.84, 0.68, 0.44], amb: [0.6, 0.56, 0.6], trees: ['baget', 'baget', 'bulka'], water: 0x5fa6b0 },
+  old: { ground: [0xc98f3a, 0xeac673, 0x5a2f6a, 0xa8702c, 0x9a5f2a, 0x7fd0b8, 0x9a6a3a, 0xdcae58], dark: 0x26122f, sun: [0.78, 0.6, 0.5], amb: [0.64, 0.54, 0.76], trees: ['soty', 'soty', 'candy'], water: 0x7a45a0 },
+  terrace: { ground: [0x737a66, 0xa89c86, 0x3f5a62, 0x5e6658, 0x5d5a5c, 0x7fb3a4, 0x6a6350, 0xb3aa9c], dark: 0x7f898f, sun: [0.6, 0.58, 0.5], amb: [0.6, 0.62, 0.7], trees: ['glyba', 'glyba', 'tree3'], water: 0x4f7a86 },
   cave: { ground: [0x5f5266, 0x6b5a50, 0x1f4450, 0x3a3344, 0x383044, 0x6e2f42, 0x5c4a42, 0x766682], dark: 0x0e0a16, sun: [0.6, 0.5, 0.6], amb: [0.7, 0.64, 0.8], trees: ['shroom'], water: 0x1f6f80 },
 };
 
@@ -146,8 +151,9 @@ interface Ghost {
   fall: boolean;
 }
 
-const SHOTS: Record<string, [number, number]> = { spore: [0xd9e06a, 0.2], coin: [0xe0483a, 0.2], bolt: [0xb46bff, 0.22], spark: [0xffe27a, 0.16], paper: [0xf2ead6, 0.18] };
-const FX: Record<string, number> = { pollen: 0xd9e06a, water: 0x6bb8ff };
+const SQUAT = new Set(['tolik', 'myasochka', 'ona', 'kareta', 'valentin', 'mops', 'rimma', 'polip', 'koleso', 'grigoriy', 'arhiv', 'pechkoed']);
+const SHOTS: Record<string, [number, number]> = { spore: [0xd9e06a, 0.2], coin: [0xe0483a, 0.2], bolt: [0xb46bff, 0.22], spark: [0xffe27a, 0.16], paper: [0xf2ead6, 0.18], curd: [0xffd23f, 0.19], ink: [0x2a2440, 0.22], acid: [0xb6e04a, 0.22] };
+const FX: Record<string, number> = { pollen: 0xd9e06a, water: 0x6bb8ff, mist: 0xdfe8ea };
 
 export interface Placement {
   id: string;
@@ -310,7 +316,7 @@ export class View {
         const rocky = ts.filter((t) => t === T.rock).length;
         if (!wet) h = Math.max(h, -0.1);
         if (wet && !sky) h -= wet * 0.14;
-        if (indoor && rocky >= 3) h += rocky === 4 ? 1.5 + (this.theme === 'cave' ? this.rnd(x, y, 3) * 0.7 : 0.3) : 0.7;
+        if ((indoor || this.theme === 'terrace') && rocky >= 3) h += rocky === 4 ? 1.5 + (this.theme === 'cave' ? this.rnd(x, y, 3) * 0.7 : 0.3) : 0.7;
         if (ts.some((t) => t === T.path || t === T.stone)) h *= 0.4;
         if (indoor && (!x || !y || x === W - 1 || y === H - 1)) h = -0.8;
         this.hgt[i] = h;
@@ -845,7 +851,7 @@ export class View {
       const bb = geometry(id).boundingBox!;
       const c = bb.getCenter(new THREE.Vector3());
       const s = bb.getSize(new THREE.Vector3());
-      const head = d.kind === 'unit' && id !== 'diktor' && id !== 'tolik' && s.y > 1.1;
+      const head = d.kind === 'unit' && id !== 'diktor' && !SQUAT.has(id) && s.y > 1.1;
       const fit = head ? Math.max(0.75, s.y * 0.58) : Math.max(s.x, s.y, s.z) * 1.02;
       const ty = head ? bb.max.y - fit * 0.5 : c.y;
       const dist = fit / 2 / Math.tan((15 * Math.PI) / 180) + s.z * 0.3;

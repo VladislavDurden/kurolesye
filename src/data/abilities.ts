@@ -88,6 +88,21 @@ ult('overtime', 'Сверхурочные', 'star:#e0b25c', { desc: 'Клерк�
 ab('comb', 'Начёс', 'comb:#e8d9b0', { desc: 'Коронный удар расчёской: большой урон.', target: 'enemy', range: 1.6, cd: 12, mana: 25, ranks: 1, ai: 'nuke', effects: [{ do: 'damage', n: 90, on: 'target' }] });
 ab('bow', 'Смычок', 'note:#8fd8d0', { desc: 'Двенадцать секунд рядом не слышно жаб.', target: 'self', radius: 8, cd: 20, mana: 25, ranks: 1, effects: [{ do: 'buff', buff: 'music', dur: 12, on: 'self' }] });
 
+ab('snort', 'Фыркнуть', 'cloud:#e8cfa0', { desc: 'Громко фыркает: враги рядом пугаются и убегают.', price: 'Матёрых и начальство фырканьем не проймёшь.', target: 'self', radius: 4.2, cd: 13, mana: 40, ai: 'fight', effects: [{ do: 'damage', n: [20, 35, 50], on: 'area', radius: 4.2 }, { do: 'buff', buff: 'panic', dur: [2, 2.8, 3.6], on: 'area', radius: 4.2, side: 'enemy' }] });
+ab('flop', 'Кулебякнуться', 'stop:#e8cfa0', { desc: 'Заваливается набок: урон и оглушение вокруг.', price: 'Потом секунду лежит и думает.', target: 'self', radius: 2.8, cd: 12, mana: 45, ai: 'fight', effects: [{ do: 'damage', n: [60, 100, 145], on: 'area', radius: 2.8 }, { do: 'buff', buff: 'stun', dur: [1.2, 1.6, 2], on: 'area', radius: 2.8, side: 'enemy' }, { do: 'buff', buff: 'flopped', dur: 1, on: 'self' }] });
+ab('nap', 'Вздремнуть', 'moon:#e8cfa0', { desc: 'Засыпает на месте и быстро поправляется. Спящую бить почти бесполезно.', price: 'Пока спит, не дерётся.', target: 'self', cd: 22, mana: 40, ai: 'hurt', effects: [{ do: 'buff', buff: 'napping', dur: [4, 5, 6], on: 'self' }] });
+ult('bigsnore', 'Большой храп', 'star:#e8cfa0', { desc: 'Враги вокруг засыпают, свои отдыхают и лечатся.', target: 'self', radius: 6, cd: 95, mana: 100, ai: 'fight', effects: [{ do: 'buff', buff: 'sleep', dur: 4.5, on: 'area', radius: 6, side: 'enemy' }, { do: 'zone', fx: 'pollen', radius: 6, dur: 7, heal: 26 }] });
+
+ab('wedge', 'Ломтик', 'loaf:#ffd23f', { desc: 'Отламывает своим по ломтику: лечит на площади.', price: 'Отламывает от себя: теряет чуть здоровья.', target: 'point', range: 7, radius: 2.6, cd: 11, mana: 45, ai: 'heal', effects: [{ do: 'heal', n: [75, 125, 185], on: 'area', radius: 2.6 }, { do: 'hurt', pct: 0.05 }] });
+ab('rind', 'Корка', 'shield:#ffd23f', { desc: 'Союзник покрывается коркой: броня.', target: 'ally', range: 7, cd: 12, mana: 35, ai: 'buff', effects: [{ do: 'buff', buff: 'rind', dur: [8, 11, 14], on: 'target' }] });
+ab('pages', 'Пажи, ко мне', 'hat:#ffd23f', { desc: 'Прибегают сырные пажи.', price: 'Через полминуты у них обед.', target: 'self', cd: 32, mana: 65, ai: 'fight', effects: [{ do: 'summon', unit: 'syrok', n: [1, 2, 3], dur: 28 }] });
+ult('trick', 'Трюк', 'star:#ffd23f', { desc: 'Двойники у пяти бойцов рядом, а свои на миг исчезают.', target: 'self', radius: 7, cd: 100, mana: 100, ai: 'fight', effects: [{ do: 'clone', dur: 20, on: 'area', n: 5 }, { do: 'heal', n: 160, on: 'area', radius: 7 }, { do: 'buff', buff: 'vanish', dur: 3, on: 'area', radius: 7, side: 'ally' }] });
+
+ab('blot', 'Клякса', 'drop:#7a6bd0', { desc: 'Чернила под ноги: враги вязнут и хуже бьют.', target: 'point', range: 7, radius: 3, cd: 13, mana: 45, ai: 'area', effects: [{ do: 'damage', n: [30, 50, 75], on: 'area', radius: 3 }, { do: 'buff', buff: 'slow', dur: [4, 6, 8], on: 'area', radius: 3, side: 'enemy' }, { do: 'buff', buff: 'ashamed', dur: [4, 6, 8], on: 'area', radius: 3, side: 'enemy' }] });
+ab('cross', 'Вычеркнуть', 'cross:#7a6bd0', { desc: 'Зачёркивает врага: урон, и тот на миг забывает, что он тут есть.', target: 'enemy', range: 7, cd: 10, mana: 45, ai: 'nuke', effects: [{ do: 'damage', n: [70, 115, 165], on: 'target' }, { do: 'buff', buff: 'stun', dur: [0.8, 1.1, 1.4], on: 'target' }] });
+ab('inkeat', 'Съесть чернила', 'bowl:#7a6bd0', { desc: 'Лечится и получает 60 духа.', price: 'Секунду облизывается.', target: 'self', cd: 24, mana: 0, ai: 'hurt', effects: [{ do: 'heal', n: [70, 120, 180], on: 'self' }, { do: 'mana', n: 60 }, { do: 'buff', buff: 'stun', dur: 0.9, on: 'self' }] });
+ult('clean', 'Набело', 'star:#7a6bd0', { desc: 'Переписывает последние минуты: свои целы и спешат, враги не помнят, куда шли.', target: 'self', radius: 8, cd: 100, mana: 100, ai: 'fight', effects: [{ do: 'heal', n: 260, on: 'area', radius: 8 }, { do: 'buff', buff: 'haste', dur: 12, on: 'area', radius: 8, side: 'ally' }, { do: 'buff', buff: 'lost', dur: 3, on: 'area', radius: 8, side: 'enemy' }] });
+
 export const ABILITIES: Readonly<Record<string, AbilityDef>> = list;
 
 export const BUFFS: Readonly<Record<string, BuffDef>> = {
@@ -108,6 +123,14 @@ export const BUFFS: Readonly<Record<string, BuffDef>> = {
   absent: { name: 'Не числится', good: true, invis: true, speed: 1.15 },
   foldered: { name: 'В папке', good: true, armor: 7, speed: 0.95 },
   melted: { name: 'Лужа', good: true, invis: true, disarm: true, hps: 22, speed: 0.8 },
+  flopped: { name: 'Кулебякнулась', good: true, stun: true, armor: 6 },
+  napping: { name: 'Дремлет', good: true, stun: true, hps: 45, armor: 12 },
+  rind: { name: 'В корке', good: true, armor: 10 },
+  steady: { name: 'Спокоен', good: true, armor: 2, hps: 1.5 },
+  gycha: { name: 'Поел гычи', good: true, hps: 5 },
+  acrid: { name: 'Задело за живое', good: false, speed: 0.75, dmg: 0.7 },
+  proud: { name: 'Не обиделся', good: true, dmg: 1.2, armor: 3 },
+  sweet: { name: 'Наелась огузков', good: true, speed: 1.15, dmg: 1.15, hps: 4 },
   haste: { name: 'Спешит', good: true, speed: 1.3 },
   pressed: { name: 'Нажат', good: true, speed: 1.4, atk: 1.5 },
   overdrive: { name: 'До упора', good: true, speed: 1.4, atk: 1.5, then: { buff: 'slow', dur: 5 } },

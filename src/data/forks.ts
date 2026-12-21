@@ -41,6 +41,24 @@ export const DUEL: Record<string, Tune> = {
 const f = (id: string, at: 4 | 8, name: string, desc: string, o: Omit<Fork, 'id' | 'at' | 'name' | 'desc'>): Fork => ({ id, at, name, desc, ...o });
 
 export const FORKS: Record<string, Fork[]> = {
+  myasochka: [
+    f('loud', 4, 'С переливами', 'Фырканье слышно на треть дальше.', { tune: [{ ab: 'snort', radius: 1.33 }] }),
+    f('heavy', 4, 'Обед удался', 'Здоровье +140.', { stat: { hp: 140 } }),
+    f('sweetnap', 8, 'Сладкие сны', 'Дремлет в полтора раза дольше.', { tune: [{ ab: 'nap', dur: 1.5 }] }),
+    f('oftenflop', 8, 'Опять упала', 'Кулебякается на треть чаще.', { tune: [{ ab: 'flop', cd: 0.67 }] }),
+  ],
+  parmezanna: [
+    f('bigwedge', 4, 'Щедрый ломтик', 'Ломтик лечит на треть сильнее.', { tune: [{ ab: 'wedge', n: 1.33 }] }),
+    f('oldrind', 4, 'Выдержанная корка', 'Корка держится в полтора раза дольше.', { tune: [{ ab: 'rind', dur: 1.5 }] }),
+    f('nolunch', 8, 'Без обеда', 'Пажи задерживаются на треть дольше.', { tune: [{ ab: 'pages', dur: 1.33 }] }),
+    f('encore', 8, 'Трюк на бис', 'Трюк перезаряжается на треть быстрее.', { tune: [{ ab: 'trick', cd: 0.67 }] }),
+  ],
+  artem: [
+    f('widerblot', 4, 'Клякса побольше', 'Клякса на треть шире.', { tune: [{ ab: 'blot', radius: 1.33 }] }),
+    f('boldcross', 4, 'Жирная черта', 'Вычёркивает на четверть больнее.', { tune: [{ ab: 'cross', n: 1.25 }] }),
+    f('inkhabit', 8, 'Чернильная диета', 'Ест чернила вдвое чаще.', { tune: [{ ab: 'inkeat', cd: 0.5 }] }),
+    f('fair', 8, 'Красивый почерк', 'Набело переписывает на треть чаще.', { tune: [{ ab: 'clean', cd: 0.67 }] }),
+  ],
   tihon: [
     f('pair', 4, 'Вторая скрепка', 'Скрепка держит на треть дольше.', { tune: [{ ab: 'clip', dur: 1.35 }] }),
     f('vanished', 4, 'Не числюсь нигде', 'Из ведомости пропадает чаще и дольше.', { tune: [{ ab: 'absent', dur: 1.3, cd: 0.8 }] }),

@@ -1,10 +1,11 @@
 import type * as THREE from 'three';
 import { Builder, PART } from './builder';
+import { draftModels } from './models3';
 
 const { head, armL, armR, spin, float, sway, wing } = PART;
-type Make = (b: Builder) => void;
+export type Make = (b: Builder) => void;
 
-interface Man {
+export interface Man {
   skin: number;
   coat: number;
   pants?: number;
@@ -38,11 +39,11 @@ const spots = (b: Builder, y: number, r: number, c: number, part?: number): void
   for (const [a, k] of list) b.ball(r * 0.17, c, Math.sin(a) * r * k * 0.82, y + r * 0.62 * Math.sqrt(1 - k * k * 0.75), Math.cos(a) * r * k * 0.82, { s: [1, 0.5, 1], part, seg: 5 });
 };
 
-const egg = (b: Builder, k: number, shell: number, o: { moss?: boolean } = {}): void => {
+const egg = (b: Builder, k: number, shell: number, o: { moss?: boolean; soft?: boolean } = {}): void => {
   b.legs(0xb08a5a, 0.16 * k, 0.22 * k, 0.06 * k);
   b.ball(0.42 * k, shell, 0, 0.62 * k, 0, { s: [0.92, 1.22, 0.92], seg: 8 });
   b.cyl(0.405 * k, 0.41 * k, 0.1 * k, 0x6e5a44, 0, 0.34 * k, 0);
-  b.eyes(0.14 * k, 0.74 * k, 0.31 * k, 0.095 * k, { sad: -0.45, lid: 0x5a4632, part: 0 });
+  b.eyes(0.14 * k, 0.74 * k, 0.31 * k, 0.095 * k, { sad: o.soft ? 0.4 : -0.45, lid: o.soft ? 0xd9c8a4 : 0x5a4632, part: 0 });
   b.box(0.2 * k, 0.05 * k, 0.06 * k, 0x3a2418, 0, 0.5 * k, 0.37 * k);
   b.box(0.04 * k, 0.2 * k, 0.04 * k, 0x5a4632, 0.2 * k, 0.95 * k, 0.2 * k, { rz: 0.5, rx: -0.5 });
   b.box(0.04 * k, 0.16 * k, 0.04 * k, 0x5a4632, 0.1 * k, 1 * k, 0.2 * k, { rz: -0.6, rx: -0.6 });
@@ -514,13 +515,14 @@ const M: Record<string, Make> = {
   bobyl: (b) => egg(b, 0.85, 0xe6d8b8),
   bobylb: (b) => egg(b, 1.05, 0xc9b48a),
   artem(b) {
-    egg(b, 0.95, 0xe9dcc0);
+    egg(b, 0.95, 0xe9dcc0, { soft: true });
     for (const s of [-1, 1]) {
-      b.raw(new Torus(0.13, 0.022), 0x2a2030, s * 0.14, 0.7, 0.42);
+      b.raw(new Torus(0.125, 0.016), 0x4a3a52, s * 0.14, 0.7, 0.42);
       b.box(0.08, 0.02, 0.02, 0x2a2030, s * 0.04, 0.72, 0.43);
     }
     b.box(0.04, 0.6, 0.04, 0xf2ead6, 0.44, 0.7, 0.2, { rz: -0.4 });
-    b.box(0.3, 0.14, 0.04, 0x1b1420, 0.05, 0.42, 0.4);
+    b.box(0.07, 0.09, 0.03, 0x3c3a7a, 0.12, 0.43, 0.385);
+    b.box(0.04, 0.05, 0.03, 0x3c3a7a, 0.17, 0.36, 0.37);
   },
   diktor(b) {
     b.box(1.2, 0.8, 0.5, 0x7a5636, 0, 0.5, 0);
@@ -1010,6 +1012,7 @@ class Torus extends TorusGeometry {
   }
 }
 
+Object.assign(M, draftModels({ man, egg }));
 const cache = new Map<string, THREE.BufferGeometry>();
 
 export const geometry = (id: string): THREE.BufferGeometry => {

@@ -19,6 +19,10 @@ export const FACTIONS: Readonly<Record<SideId, FactionDef>> = {
     id: 'witch', name: 'Орден босых ведьм', desc: 'Трубы под землёй и вилки, которые сбивают врага с пути.', color: 0x9a5be0, hall: 'logovo', worker: 'poslush', feeder: 'kotel', altar: 'porog', heroes: ['rudessa', 'zhele', 'skrip'],
     ai: { build: [['porog', 1], ['krug', 1], ['kotel', 1], ['shchek', 1], ['krug', 2], ['vilka', 2], ['shchek', 2], ['vilka', 4]], army: [['vedma', 5], ['luzha', 4], ['shchekun', 2]] },
   },
+  dairy: {
+    id: 'dairy', name: 'Сырный двор', desc: 'Пажи, тёрочники и колёса. Всё выдержано.', color: 0xf2c230, hall: 'dvor', worker: 'podmast', feeder: 'pogreb', altar: 'podium', heroes: ['myasochka', 'parmezanna', 'artem'],
+    ai: { build: [['syrnya', 1], ['pogreb', 1], ['katalnya', 1], ['raklet', 2], ['syrnya', 2], ['raklet', 4]], army: [['syrok', 5], ['terka', 4], ['koleso', 3]] },
+  },
   wild: {
     id: 'wild', name: 'Дикие', desc: '', color: 0xc9b98a, hall: '', worker: '', feeder: '', altar: '', heroes: [], ai: { build: [], army: [] },
   },

@@ -145,6 +145,9 @@ button { font: inherit; color: inherit; }
 .card { padding: 16px 18px; border-radius: 10px; }
 .card h2 { margin: 0 0 10px; font: 700 20px Georgia, 'PT Serif', serif; color: var(--gold); }
 .list { display: flex; flex-direction: column; gap: 4px; }
+.list.long { gap: 3px; }
+.list.long button { padding: 2px 10px; }
+.card .lead.tail { margin: 10px 0 0; }
 .tabs { display: flex; gap: 6px; margin: 0 0 12px; }
 .tabs button { flex: 1; padding: 7px 10px; font: 700 18px Georgia, 'PT Serif', serif; color: var(--muted); background: none; border: 0; border-bottom: 2px solid var(--edge-dark); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .tabs button:hover, .tabs button:active { color: #f4ead0; }

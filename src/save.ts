@@ -5,6 +5,10 @@ export interface Save {
   unlocked: number;
   back: number;
   letters: string[];
+  draft: number;
+  cakes: string[];
+  last: string[];
+  son: boolean;
   flags: Flags;
   spoons: string[];
   endings: string[];
@@ -20,7 +24,7 @@ export interface Save {
 }
 
 const KEY = 'kurolesye.v1';
-const fresh = (): Save => ({ v: 1, unlocked: 1, back: 1, letters: [], flags: {}, spoons: [], endings: [], club: false, seen: [], rec: {}, diff: 1, fx: 0.7, music: 0.45, edge: true, res: 2, keys: {} });
+const fresh = (): Save => ({ v: 1, unlocked: 1, back: 1, letters: [], draft: 1, cakes: [], last: [], son: false, flags: {}, spoons: [], endings: [], club: false, seen: [], rec: {}, diff: 1, fx: 0.7, music: 0.45, edge: true, res: 2, keys: {} });
 
 export const loadSave = (): Save => {
   try {

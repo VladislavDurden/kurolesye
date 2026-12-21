@@ -1,9 +1,10 @@
 import { ABILITIES } from './data/abilities';
 import { PLAYABLE } from './data/factions';
-import { after, isOpen, page, skirmish } from './data/missions';
+import { after, book, isOpen, page, skirmish } from './data/missions';
 import { FRONT } from './data/missions/front';
+import { DRAFTS } from './data/missions/draftscenes';
 import { BETWEEN } from './data/missions/between';
-import { lateBarks } from './data/banter';
+import { lateBarks, OGUZKI } from './data/banter';
 import { UNITS, def } from './data/units';
 import { Sound } from './audio/sound';
 import { View } from './render/view';
@@ -81,6 +82,7 @@ export class Game {
   private hover = 0;
   private spoons = 0;
   private letter = false;
+  private cake = false;
   private orderMark: { x: number; y: number; t: number; bad: boolean }[] = [];
   private readonly over: HTMLCanvasElement;
   private readonly root: HTMLElement;
@@ -192,6 +194,7 @@ export class Game {
     this.paused = false;
     this.spoons = 0;
     this.letter = false;
+    this.cake = false;
     this.keys.clear();
     this.view.x = x;
     this.view.y = y + 2;
@@ -235,11 +238,12 @@ export class Game {
   }
 
   startMission(d: MissionDef): void {
-    const m = new Mission(d, this.save.flags, this.save.spoons.filter((q) => q !== d.id).length, this.save.diff);
-    if (this.save.spoons.includes(d.id) || this.save.letters.includes(d.id)) m.hideSpoon();
+    const found = d.draft ? this.save.cakes : this.save.spoons;
+    const m = new Mission(d, { ...this.save.flags, spoons: this.save.spoons.length }, found.filter((q) => q !== d.id).length, this.save.diff);
+    if (found.includes(d.id) || this.save.letters.includes(d.id)) m.hideSpoon();
     m.w.list = m.w.list.filter((e) => !e.dead);
     this.demo = false;
-    this.menu.back = !!d.front;
+    this.menu.book = book(d);
     this.mission = m;
     this.started = { ...this.started, kind: 'mission', def: d };
     this.view.load(m.w, d.theme);
@@ -256,7 +260,7 @@ export class Game {
       this.paused = false;
       this.menu.close();
     };
-    const scene = BETWEEN[d.id] ?? FRONT[d.id];
+    const scene = BETWEEN[d.id] ?? FRONT[d.id] ?? DRAFTS[d.id];
     if (scene && !this.save.seen.includes(d.id)) {
       this.save.seen = [...this.save.seen, d.id];
       this.persist();
@@ -887,6 +891,12 @@ export class Game {
             this.hud.note('Найдена свинцовая литера', false);
             this.hud.say('tihon', 'Буква от печати. Свинец холодный, а пахнет чернилами. Подошью к делу.');
           }
+          if (e.what === 'oguzok' && this.started.def) {
+            const id = this.started.def.id;
+            this.cake = true;
+            this.hud.note('Найден медовый огузок', false);
+            this.hud.say('pchelisey', OGUZKI[Math.min(OGUZKI.length - 1, this.save.cakes.filter((q) => q !== id).length)]);
+          }
           if (e.what === 'spoon' && this.started.def) {
             const id = this.started.def.id;
             this.spoons = 1;
@@ -928,14 +938,19 @@ export class Game {
       const d = m.def;
       if (this.spoons && !this.save.spoons.includes(d.id)) this.save.spoons.push(d.id);
       if (this.letter && !this.save.letters.includes(d.id)) this.save.letters.push(d.id);
+      if (this.cake && !this.save.cakes.includes(d.id)) this.save.cakes.push(d.id);
       if (d.id === 'club') this.save.club = true;
+      else if (d.id === 'son') this.save.son = true;
       else {
         if (d.front) this.save.back = Math.max(this.save.back, page(d) + 1);
+        else if (d.draft) this.save.draft = Math.max(this.save.draft, page(d) + 1);
         else this.save.unlocked = Math.max(this.save.unlocked, d.n + 1);
         this.save.flags = { ...this.save.flags, ...m.flags };
       }
       const end = m.flags.ending as string | undefined;
       if (d.n === 10 && end && !this.save.endings.includes(end)) this.save.endings.push(end);
+      const last = m.flags.last as string | undefined;
+      if (d.id === 'p14' && last && !this.save.last.includes(last)) this.save.last.push(last);
       rec = record(this.save, d.id, Math.floor(w.tick / 20), Math.min(this.low, w.diff));
       this.persist();
     }

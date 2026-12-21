@@ -12,15 +12,23 @@ import { m1, m2, m3, m4 } from './a';
 import { BACK } from './back';
 import { m5, m6, m7, m8 } from './b';
 import { bonus, m10, m9 } from './c';
+import { p13, p14, son } from './draft/four';
+import { p1, p2, p3, p4 } from './draft/one';
+import { p10, p11, p12, p9 } from './draft/three';
+import { p5, p6, p7, p8 } from './draft/two';
 
 export const MISSIONS: readonly MissionDef[] = [m1, m2, m3, m4, m5, m6, m7, m8, m9, m10];
 export const BONUS = bonus;
+export const DRAFT: readonly MissionDef[] = [p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13, p14];
+export const SON = son;
+export const CAKES = 8;
 export { BACK, LETTERS } from './back';
 
-export const page = (d: MissionDef): number => (d.front ? d.n - 20 : d.n);
+export const page = (d: MissionDef): number => (d.front ? d.n - 20 : d.draft ? d.n - 40 : d.n);
+export const book = (d: MissionDef): 1 | 2 | 3 => (d.front ? 2 : d.draft ? 3 : 1);
 const ALL = import.meta.env?.DEV && typeof location !== 'undefined' && location.search === '?all';
-export const isOpen = (s: Save, d: MissionDef): boolean => ALL || (d.front ? page(d) <= s.back && past(s, d.front) : d.n <= s.unlocked);
-export const after = (d: MissionDef): MissionDef | undefined => (d.front ? BACK : MISSIONS).find((m) => m.n === d.n + 1);
+export const isOpen = (s: Save, d: MissionDef): boolean => ALL || (d.id === 'son' ? s.cakes.length >= CAKES : d.draft ? page(d) <= s.draft : d.front ? page(d) <= s.back && past(s, d.front) : d.n <= s.unlocked);
+export const after = (d: MissionDef): MissionDef | undefined => (d.front ? BACK : d.draft ? DRAFT : MISSIONS).find((m) => m.n === d.n + 1);
 
 export const skirmish = (a: SideId, b: SideId, diff: number, seed = 5, bots = false, net = false): { w: World; start: { x: number; y: number } } => {
   const p = new Painter(84, 84, T.grass, seed * 31 + 7);

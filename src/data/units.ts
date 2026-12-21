@@ -1,5 +1,6 @@
 import type { Barks, UnitDef } from '../sim/types';
 import { FORKS, GROWTH } from './forks';
+import { draftUnits } from './units3';
 
 const bk = (s: string): Barks => {
   const [sel, ok, mad] = s.split(';').map((x) => x.split('|'));
@@ -268,6 +269,8 @@ thing('spoon', 'Ложка', { desc: 'Из коллекции синьора П�
 thing('litera', 'Литера', { desc: 'Свинцовая буква от чьей-то печати.', traits: ['spoon'] });
 thing('sign', 'Вилка-указатель', { desc: 'Указывает. Не всегда туда.', traits: ['quiet'], height: 1.4 });
 thing('koster', 'Костёр', { desc: 'Греет заговорщиков.', traits: ['quiet'] });
+
+draftUnits({ bk, unit, hero, bld, thing });
 
 for (const [id, g] of Object.entries(GROWTH)) if (all[id]) all[id].grow = g;
 for (const [id, f] of Object.entries(FORKS)) if (all[id]) all[id].forks = f;

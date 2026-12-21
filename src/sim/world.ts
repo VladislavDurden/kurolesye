@@ -99,7 +99,7 @@ export class World {
   dayT = 0;
   ono: { x: number; y: number; tx: number; ty: number; until: number } | null = null;
   onoNext = 30 * 20;
-  rules = { croak: 0, cycle: false, ono: false, noPairs: false, dayLen: 140, nightLen: 100, skirmish: false };
+  rules = { croak: 0, cycle: false, ono: false, noPairs: false, dayLen: 140, nightLen: 100, skirmish: false, mist: 0, gentle: false };
   private nextId = 1;
   private dirty = false;
   private budget = 0;
@@ -273,9 +273,11 @@ export class World {
       return;
     }
     this.fog.fade();
+    const lamps = this.rules.mist ? this.list.filter((e) => !e.dead && e.has('lamp') && e.built >= 1) : [];
     for (const e of this.list) {
       if (e.dead || this.players[e.owner].team !== this.players[this.me].team) continue;
-      const s = e.def.sight * (this.night ? 0.7 : 1) * (e.built < 1 ? 0.5 : 1);
+      let s = e.def.sight * (this.night ? 0.7 : 1) * (e.built < 1 ? 0.5 : 1);
+      if (this.rules.mist && !e.has('lamp') && !lamps.some((l) => hypot(l.x - e.x, l.y - e.y) < 7)) s *= 1 - this.rules.mist;
       if (s > 0) this.fog.look(e.x, e.y, s);
     }
   }
@@ -662,15 +664,20 @@ export class World {
     return !!t && !t.kok && t.def.kind !== 'node' && t.def.kind !== 'thing' && !t.safe && this.hostile(e.owner, t.owner) && !this.hidden(t, e.owner);
   }
 
+  private dozing(o: Entity): boolean {
+    return o.passive && !!o.buff('sleep');
+  }
+
   private seek(e: Entity): Entity | null {
-    const cur = e.target ? this.get(e.target) : undefined;
+    const got = e.target ? this.get(e.target) : undefined;
+    const cur = got && this.dozing(got) ? undefined : got;
     const reach = Math.max(6.5, (e.def.attack?.range ?? 0) + 1.5);
     if (this.valid(e, cur) && cur.isUnit && hypot(cur.x - e.x, cur.y - e.y) < reach + 3) return cur;
     if ((this.tick + e.id) % 6 !== 0) return this.valid(e, cur) ? cur : null;
     let best: Entity | null = null;
     let score = Infinity;
     this.near(e.x, e.y, reach, (o, d) => {
-      if (!this.valid(e, o)) return;
+      if (!this.valid(e, o) || this.dozing(o)) return;
       const s = d + (o.isBuilding ? (o.def.attack ? 3 : 8) : o.def.attack ? (o.def.worker ? 2.5 : 0) : 4);
       if (s < score) {
         score = s;
@@ -837,7 +844,7 @@ export class World {
     p.stats.lost++;
     if (e.def.hero && !e.expire) {
       p.fallen.push({ def: e.def.id, level: e.level, xp: e.xp, points: e.points, ranks: { ...e.ranks }, items: [...e.items], forks: [...e.forks] });
-      this.msg(e.owner, `${e.def.name}: забран в Сладкий хлев. Выкуп у алтаря.`, true);
+      this.msg(e.owner, this.rules.gentle ? `${e.def.name}: нужно посидеть. Скоро догонит своих.` : `${e.def.name}: забран в Сладкий хлев. Выкуп у алтаря.`, true);
     }
     for (const j of e.queue) {
       const c = this.costOf(j.def);

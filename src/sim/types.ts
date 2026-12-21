@@ -1,6 +1,6 @@
 export type Res = 'kuk' | 'pyl';
 export type Cost = Partial<Record<Res, number>>;
-export type SideId = 'grove' | 'city' | 'circus' | 'witch' | 'wild';
+export type SideId = 'grove' | 'city' | 'circus' | 'witch' | 'dairy' | 'wild';
 export type Num = number | number[];
 
 export const val = (n: Num | undefined, rank: number, or = 0): number =>
@@ -38,13 +38,14 @@ export type Trait =
   | 'quiet'
   | 'thief'
   | 'gazer'
+  | 'lamp'
   | 'still';
 
 export interface AttackDef {
   dmg: number;
   range: number;
   cd: number;
-  shot?: 'spore' | 'coin' | 'bolt' | 'spark' | 'paper';
+  shot?: 'spore' | 'coin' | 'bolt' | 'spark' | 'paper' | 'curd' | 'ink' | 'acid';
   splash?: number;
   coin?: number;
   dispel?: boolean;

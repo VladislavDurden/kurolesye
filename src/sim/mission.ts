@@ -6,7 +6,7 @@ import type { SideId } from './types';
 import { LEVELS, World } from './world';
 import { hypot } from './fmath';
 
-export type Theme = 'forest' | 'swamp' | 'city' | 'sky' | 'cave' | 'office';
+export type Theme = 'forest' | 'swamp' | 'city' | 'sky' | 'cave' | 'office' | 'mist' | 'desert' | 'bread' | 'old' | 'terrace';
 export type Flags = Record<string, string | number | boolean>;
 
 export interface Goal {
@@ -38,6 +38,7 @@ export interface MissionDef {
   ink?: string[];
   after?: string;
   front?: number;
+  draft?: boolean;
   theme: Theme;
   sides: [SideId, SideId];
   ally?: SideId;
@@ -82,10 +83,10 @@ export class Mission {
     }
     def.setup(this);
     if (def.side) this.goal('side', def.side.goal, true);
-    this.spoonEnt = this.w.list.find((e) => e.def.id === 'spoon' || e.def.id === 'litera') ?? null;
+    this.spoonEnt = this.w.list.find((e) => ['spoon', 'litera', 'oguzok'].includes(e.def.id)) ?? null;
     const kept = this.kept ?? [];
     this.kept = null;
-    if (kept.length && !def.front) this.after(4, () => this.say('artem', `Пишу по памяти, а память у меня хорошая: ${kept.join(' и ')} теперь на уровень старше, чем было задумано.`));
+    if (kept.length && !def.front && !def.draft) this.after(4, () => this.say('artem', `Пишу по памяти, а память у меня хорошая: ${kept.join(' и ')} теперь на уровень старше, чем было задумано.`));
   }
 
   get time(): number {
@@ -121,7 +122,7 @@ export class Mission {
     if (!s?.dead) return;
     this.spoonEnt = null;
     this.vars.spoon = 1;
-    if (s.def.id === 'litera') return;
+    if (s.def.id !== 'spoon') return;
     const line = KAZIMIR[Math.min(KAZIMIR.length - 1, this.spoons)];
     if (this.w.mine(HUMAN, 'kazimir').length) {
       this.after(3, () => this.say('kazimir', line));
@@ -140,7 +141,7 @@ export class Mission {
   }
 
   private chatter(): void {
-    if (this.def.n > 10 || this.time < this.chatAt || this.w.tick - this.quietAt < 20 * 12) return;
+    if ((this.def.n > 10 && !this.def.draft) || this.time < this.chatAt || this.w.tick - this.quietAt < 20 * 12) return;
     this.chatAt = this.time + 8;
     const us = this.w.list.filter((e) => !e.dead && e.owner === HUMAN && e.isUnit && !e.kok);
     const calm = (e: Entity): boolean => !e.target && !this.w.list.some((o) => !o.dead && o.isUnit && !!o.def.attack && !o.passive && !o.kok && this.w.hostile(HUMAN, o.owner) && hypot(o.x - e.x, o.y - e.y) < 10);
