@@ -25,14 +25,14 @@ export const SPIES: Record<string, number> = {
 };
 
 export const DUEL_UNITS: Record<string, { hp?: number; cost?: Cost }> = {
-  jongl: { hp: 194, cost: { kuk: 88, eda: 22 } },
-  korova: { hp: 455, cost: { kuk: 145, eda: 45 } },
+  jongl: { hp: 207, cost: { kuk: 88, eda: 22 } },
+  korova: { hp: 475, cost: { kuk: 145, eda: 45 } },
   feodal: { hp: 28 },
-  patsanoid: { hp: 222, cost: { kuk: 125 } },
-  klerk: { hp: 206, cost: { kuk: 80 } },
+  patsanoid: { hp: 213, cost: { kuk: 125 } },
+  klerk: { hp: 201, cost: { kuk: 80 } },
   bankir: { hp: 162, cost: { kuk: 94, eda: 40 } },
   bitub: { hp: 590 },
-  vedma: { hp: 234, cost: { kuk: 80, eda: 25 } },
+  vedma: { hp: 240, cost: { kuk: 80, eda: 25 } },
   luzha: { hp: 268, cost: { kuk: 90, eda: 10 } },
   shchekun: { hp: 310, cost: { kuk: 90, eda: 45 } },
 };

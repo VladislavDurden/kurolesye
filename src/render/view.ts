@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ABILITIES } from '../data/abilities';
 import { FACTIONS } from '../data/factions';
 import { UNITS, def } from '../data/units';
 import type { Entity } from '../sim/entity';
@@ -530,7 +531,7 @@ export class View {
         this.puff(e.x, e.y, 1.4, 0xbfe6ff, 5, 1.2, 0.1, 0.6);
         return;
       case 'cast':
-        if (seen(e.x, e.y)) this.ring(e.x, e.y, 0.4, Math.max(1.4, e.r), 0xc9a0ff, 0.6);
+        if (seen(e.x, e.y)) this.ring(e.x, e.y, 0.4, Math.max(1.4, e.r), parseInt(ABILITIES[e.ab]?.icon.split('#')[1] ?? 'c9a0ff', 16), 0.6);
         return;
       case 'zone':
         this.puff(e.x, e.y, 0.5, FX[e.fx] ?? 0xffffff, 24, e.r, 0.16, 1.4);
