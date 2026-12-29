@@ -41,6 +41,11 @@ hero('sator', 'Сатор Арепыч', 'grove', {
   traits: ['comb'], cost: { kuk: 170, eda: 80 }, voice: 130, duel: true,
   barks: bk('Сатор на месте.|Расчёска заряжена.|Слушаю. Наоборот тоже слушаю.;Выдвигаюсь.|Ропот. То есть топор.|Иду, иду.;Меня звали Георгием. Или нет.|Сатор арепо тенет. Дальше забыл.|Ария через минуту.'),
 });
+hero('fuks', 'Фукс', 'grove', {
+  desc: 'Хозяин дупла. Знает всех, видит каждого, кто прячется, и выбивает дух жёлудем.', hp: 410, armor: 1, speed: 3.4, height: 1.5, sight: 11, attack: { dmg: 17, range: 4.8, cd: 1.3, shot: 'coin' }, abilities: ['acorn', 'hollow', 'favor', 'audit'],
+  cost: { kuk: 170, eda: 80 }, voice: 350, duel: true,
+  barks: bk('Дупло открыто.|Кого ищем? Я его знаю.|У меня все записаны.;Есть короткая дорога.|Загляну и туда.|Меня там ждут.;Дупло не проходной двор.|За третий вопрос беру отдельно.|Вас я тоже кому-нибудь порекомендую.'),
+});
 unit('gribnik', 'Грибник', 'grove', {
   desc: 'Собирает кукичи, дерево и еду, строит и чинит.', hp: 160, attack: { dmg: 5, range: 0.6, cd: 1.4 }, worker: true, cost: { kuk: 60 }, time: 12, sight: 7, xp: 10,
   builds: ['pen', 'kuhnya', 'altar', 'parnaya', 'suhostoy', 'pyhun'], traits: ['frogFear', 'dew'], voice: 260,
@@ -103,6 +108,11 @@ hero('yashka', 'Яшка Осмагр', 'city', {
   cost: { kuk: 160, eda: 70 }, voice: 70, duel: true,
   barks: bk('Записано.|Пары есть? Будут половинки.|Я не ошибка. Я поправка.;Внесу.|Оформлю.|Опечатаю.;Буквы у меня свои, лицо чужое.|Артём написал меня с ошибкой. Я тоже умею.|Подпишите. Нет, вот тут.'),
 });
+hero('kadry', 'Кудесница Алеся', 'city', {
+  desc: 'Заведует отделом квадров. На её приёме умения не работают, а двойники не значатся.', hp: 400, armor: 1, speed: 3.1, height: 1.7, attack: { dmg: 16, range: 5, cd: 1.4, shot: 'paper' }, abilities: ['unlist', 'hush', 'spravka', 'rgamso'],
+  cost: { kuk: 170, eda: 80 }, voice: 340, duel: true,
+  barks: bk('Проходите, присаживайтесь.|Фамилия? А она у вас есть?|Я вас внимательно.;Уже иду, голубчик.|Это недолго.|Занесу лично.;Не волнуйтесь, вас уже почти нет.|Ещё раз тронете, и будет вакансия.|У нас незаменимых целый шкаф.'),
+});
 hero('tihon', 'Тихон Скрепкин', 'city', {
   desc: 'Батракан с девятого стола. Столов восемь. Бьёт слабо, зато скрепляет, подшивает и пропадает из ведомости.', hp: 360, speed: 3.3, height: 1.5, sight: 12, attack: { dmg: 13, range: 4.5, cd: 1.3, shot: 'paper' }, abilities: ['clip', 'folder', 'absent', 'overtime'], traits: ['dew'], voice: 250,
   barks: bk('Девятый стол слушает.|Я только спросить.|Не подскажете, к кому с этим?;Иду по коридору.|Подошью и подойду.|Уже несу.;Я не числюсь, меня нельзя щёлкать.|Сосед бы посмеялся. Кажется, он смеялся.|Запишите: отвлекали от работы.'),
@@ -139,6 +149,11 @@ hero('edgar', 'Птозный Эдгар', 'circus', {
 hero('joe', 'Сырный Джо', 'circus', {
   desc: 'Враг ОНО. Ночью бьёт намного сильнее.', hp: 520, armor: 2, speed: 3, attack: { dmg: 20, range: 0.7, cd: 1.3 }, abilities: ['cheese', 'smell', 'holes', 'moon'], traits: ['yellow'], cost: { kuk: 200, eda: 100 }, voice: 100,
   barks: bk('Мир будет сыром.|Созрел.;Катимся.|Ночью удобнее.;Жёлтый тут я.'),
+});
+hero('pompo', 'Синьор Понполомео', 'circus', {
+  desc: 'Собирает ложки. С ложкой в кармане чужие умения не берут ни его, ни друзей.', hp: 540, armor: 2, speed: 3, height: 1.7, radius: 0.52, attack: { dmg: 19, range: 0.8, cd: 1.4 }, abilities: ['charm', 'ladle', 'chime', 'tenspoons'],
+  cost: { kuk: 190, eda: 90 }, voice: 95, duel: true,
+  barks: bk('Синьор слушает.|Ложки пересчитаны.|Вы принесли прибор?;Иду. Звенит, но иду.|Прошу к столу.|Андиамо, как говорят у нас за шатром.;Не трогайте фрак, там столовая.|Одной не хватает. Это вы?|Я сыт, спасибо.'),
 });
 unit('nosil', 'Носильщик из хлева', 'circus', {
   desc: 'Отбыл срок и носит грузы.', hp: 180, speed: 3, attack: { dmg: 5, range: 0.6, cd: 1.4 }, worker: true, cost: { kuk: 60 }, time: 12, sight: 7, xp: 10, builds: ['shapito', 'bufet', 'tumba', 'manezh', 'volier', 'pushka'], voice: 160,
@@ -178,6 +193,11 @@ hero('skrip', 'Болотный скрипач', 'witch', {
   traits: ['quiet'], cost: { kuk: 170, eda: 80 }, voice: 480, duel: true,
   barks: bk('Ля-бемоль.|Струны сырые.|Настраиваюсь.;Иду в такт.|Аккомпанирую.|Престо.;Это не фальшь. Это болото.|Жабы мне подпевают.|Ещё раз тронете смычок, сыграю реквием.'),
 });
+hero('liki', 'Многоликий Филипп', 'witch', {
+  desc: 'Стоит у прохода и не пускает. Чужие усиления примеряет на себя.', hp: 520, armor: 2, speed: 3, height: 1.9, radius: 0.52, attack: { dmg: 19, range: 0.8, cd: 1.4 }, abilities: ['notpass', 'newface', 'crowd', 'opinion'],
+  cost: { kuk: 190, eda: 90 }, voice: 220, duel: true,
+  barks: bk('Кто идёт? Нет.|Слушаем вас. Все.|Пропуск есть? Не поможет.;Пройду. Себе можно.|Мы идём.|Посторонитесь, я со мной.;Лицо номер три обиделось.|Не пущу. Я уже говорил или это был я?|Мы посовещались. Нет.'),
+});
 unit('poslush', 'Послушница', 'witch', {
   desc: 'Носит, строит и мёрзнет.', hp: 160, speed: 3.1, attack: { dmg: 5, range: 0.6, cd: 1.4 }, worker: true, cost: { kuk: 60 }, time: 12, sight: 7, xp: 10, builds: ['logovo', 'kotel', 'porog', 'krug', 'shchek', 'vilka', 'truba'], voice: 380,
   barks: bk('Ноги холодные.|Да, сестра.;Шлёпаю.|Бегу на цыпочках.;Обувь мне снится.'),
@@ -198,35 +218,35 @@ unit('shchekun', 'Щекотун', 'witch', {
 const pile: Partial<UnitDef> = { drop: true, feeds: 10, hp: 1400, cost: { kuk: 225, les: 215 }, time: 60, xp: 80 };
 bld('pen', 'Главный пень', 'grove', 4, { desc: 'Сердце рощи. Сюда несут добычу, здесь нанимают грибников.', ...pile, trains: ['gribnik'] });
 bld('kuhnya', 'Кухня Доктора Листа', 'grove', 2, { desc: 'Варит кашку: плюс 8 к размеру войска. Сюда же носят дерево и еду.', hp: 420, feeds: 8, takes: ['les', 'eda'], cost: { kuk: 55, les: 25 }, time: 18 });
-bld('altar', 'Росный алтарь', 'grove', 2, { desc: 'Призывает героев и выкупает их из Сладкого хлева.', hp: 520, cost: { kuk: 75, les: 35 }, time: 25, trains: ['akaky', 'pedal', 'sator'] });
+bld('altar', 'Росный алтарь', 'grove', 2, { desc: 'Призывает героев и выкупает их из Сладкого хлева.', hp: 520, cost: { kuk: 75, les: 35 }, time: 25, trains: ['akaky', 'pedal', 'sator', 'fuks'] });
 bld('parnaya', 'Парная', 'grove', 3, { desc: 'Отсюда выходят парами: пацаноиды. И светлячки.', hp: 700, cost: { kuk: 100, les: 40 }, time: 30, trains: ['patsanoid', 'svetlyak'] });
 bld('suhostoy', 'Сухостой', 'grove', 3, { desc: 'Здесь копится гром и стоят Поленыч с Коленычем.', hp: 700, cost: { kuk: 105, les: 115 }, time: 35, needs: ['parnaya'], trains: ['gromik', 'polenych'] });
 bld('pyhun', 'Пыхун', 'grove', 2, { desc: 'Гриб-башня. Плюётся спорами.', hp: 460, cost: { kuk: 65, les: 75 }, time: 22, attack: { dmg: 17, range: 7.5, cd: 1.4, shot: 'spore' } });
 
 bld('kontorka', 'Конторка', 'city', 4, { desc: 'Крепость Медного Града. Правый клик батраканами: сядут перебирать бумажки.', ...pile, height: 5, trains: ['batrakan'], traits: ['office'] });
 bld('stolovaya', 'Столовая', 'city', 2, { desc: 'Кашка: плюс 8 к размеру войска. Сюда же носят дерево и еду. Здесь батраканы меняют кукиши на мякиши.', traits: ['canteen'], hp: 420, feeds: 8, takes: ['les', 'eda'], cost: { kuk: 55, les: 25 }, time: 18 });
-bld('doska', 'Доска почёта', 'city', 2, { desc: 'Назначает героев.', hp: 520, cost: { kuk: 75, les: 35 }, time: 25, trains: ['krivin', 'medal', 'yashka'] });
+bld('doska', 'Доска почёта', 'city', 2, { desc: 'Назначает героев.', hp: 520, cost: { kuk: 75, les: 35 }, time: 25, trains: ['krivin', 'medal', 'yashka', 'kadry'] });
 bld('buhg', 'Бухгалтерия', 'city', 3, { desc: 'Клерки и банкиры.', hp: 700, cost: { kuk: 100, les: 40 }, time: 30, trains: ['klerk', 'bankir'] });
 bld('otdel', 'Отдел преданности', 'city', 3, { desc: 'Аудиторы и носители битубисиса.', hp: 700, cost: { kuk: 105, les: 115 }, time: 35, needs: ['buhg'], trains: ['auditor', 'bitub'] });
 bld('okno', 'Окно номер один', 'city', 2, { desc: 'Не принимает. Отстреливается бланками.', hp: 460, cost: { kuk: 65, les: 75 }, time: 22, attack: { dmg: 17, range: 7.5, cd: 1.4, shot: 'paper' } });
 
 bld('shapito', 'Шапито', 'circus', 4, { desc: 'Главный шатёр. Отсюда уходят караваны.', ...pile, trains: ['nosil'], traits: ['wheels'] });
 bld('bufet', 'Буфет', 'circus', 2, { desc: 'Кашка и сладкая вата: плюс 8 к размеру войска. Сюда же носят дерево и еду.', hp: 400, feeds: 8, takes: ['les', 'eda'], cost: { kuk: 55, les: 25 }, time: 18, traits: ['wheels'] });
-bld('tumba', 'Афишная тумба', 'circus', 2, { desc: 'Приглашает звёзд программы.', hp: 480, cost: { kuk: 75, les: 35 }, time: 25, trains: ['fantas', 'edgar', 'joe'], traits: ['wheels'] });
+bld('tumba', 'Афишная тумба', 'circus', 2, { desc: 'Приглашает звёзд программы.', hp: 480, cost: { kuk: 75, les: 35 }, time: 25, trains: ['fantas', 'edgar', 'joe', 'pompo'], traits: ['wheels'] });
 bld('manezh', 'Манеж', 'circus', 3, { desc: 'Жонглёры и коровы.', hp: 660, cost: { kuk: 100, les: 40 }, time: 30, trains: ['jongl', 'korova'], traits: ['wheels'] });
 bld('volier', 'Вольер', 'circus', 3, { desc: 'Шпрехшталмейстеры и феодалы. Феодалов не мочить.', hp: 620, cost: { kuk: 105, les: 115 }, time: 35, needs: ['manezh'], trains: ['shpreh', 'feodal'], traits: ['wheels'] });
 bld('pushka', 'Цирковая пушка', 'circus', 2, { desc: 'Заряжена артистом.', hp: 420, cost: { kuk: 65, les: 75 }, time: 22, attack: { dmg: 24, range: 7.5, cd: 2.1, shot: 'coin', splash: 1.4 }, traits: ['wheels'] });
 
 bld('logovo', 'Логово', 'witch', 4, { desc: 'Дом Ордена. Первый конец всех труб.', ...pile, trains: ['poslush'], traits: ['tube'] });
 bld('kotel', 'Котёл', 'witch', 2, { desc: 'Кашка с наговором: плюс 8 к размеру войска. Сюда же носят дерево и еду.', hp: 420, feeds: 8, takes: ['les', 'eda'], cost: { kuk: 55, les: 25 }, time: 18 });
-bld('porog', 'Босой порог', 'witch', 2, { desc: 'Герои Ордена разуваются здесь.', hp: 520, cost: { kuk: 75, les: 35 }, time: 25, trains: ['rudessa', 'zhele', 'skrip'] });
+bld('porog', 'Босой порог', 'witch', 2, { desc: 'Герои Ордена разуваются здесь.', hp: 520, cost: { kuk: 75, les: 35 }, time: 25, trains: ['rudessa', 'zhele', 'skrip', 'liki'] });
 bld('krug', 'Круг вилок', 'witch', 3, { desc: 'Ведьмы и лужи.', hp: 700, cost: { kuk: 100, les: 40 }, time: 30, trains: ['vedma', 'luzha'] });
 bld('shchek', 'Щекоточная', 'witch', 3, { desc: 'Официально её нет.', hp: 660, cost: { kuk: 105, les: 115 }, time: 35, needs: ['krug'], trains: ['shchekun'] });
 bld('vilka', 'Вилка', 'witch', 1, { desc: 'Сбивает врагов с пути.', hp: 240, height: 1.8, cost: { kuk: 40, les: 50 }, time: 14, traits: ['fork'], xp: 10 });
 bld('truba', 'Труба', 'witch', 2, { desc: 'Войско входит в одну трубу и выходит из следующей.', hp: 400, cost: { kuk: 70, les: 70 }, time: 20, traits: ['tube'] });
 
 bld('lavka', 'Лавка Бабы Жули', 'wild', 3, { desc: 'Предметы для героев. Герой должен подойти к прилавку.', hp: 9999, sells: ['kashka', 'rascheska', 'shapec', 'sapogi', 'meshok', 'svistok', 'listok', 'shlyapa', 'kolokol', 'korka', 'glaz', 'perchatka'], sight: 4 });
-bld('korchma', 'Корчма у развилки', 'wild', 3, { desc: 'Здесь нанимают тех, кто ни за кого. Подойдите любым юнитом.', hp: 9999, hires: ['list', 'kazimir'], sight: 4 });
+bld('korchma', 'Корчма у развилки', 'wild', 3, { desc: 'Здесь нанимают тех, кто ни за кого, а герою из-под прилавка продают средства от чужих фокусов.', hp: 9999, hires: ['list', 'kazimir'], sells: ['berushi', 'venik', 'muka', 'sol'], sight: 4 });
 bld('duplo', 'Дупло Фукса', 'wild', 3, { desc: 'Фукс знает, кого нанять. Подойдите любым юнитом.', hp: 9999, hires: ['arepych', 'list'], sight: 4 });
 bld('istukan', 'Истуканус', 'wild', 3, { desc: 'Даёт имена. Сам не двигается.', hp: 2600, armor: 3, height: 4 });
 bld('kletka', 'Клетка', 'wild', 2, { desc: 'Держит того, кто ходил на руках.', hp: 420, height: 2 });

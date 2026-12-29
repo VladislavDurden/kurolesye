@@ -4,6 +4,10 @@ import { DRAFTS } from '../data/missions/draftscenes';
 import { LAST } from '../data/missions/draft/four';
 import { FRONT } from '../data/missions/front';
 import { CAST } from '../data/cast';
+import { ABILITIES } from '../data/abilities';
+import { ROLES, TAGS, edge, strong } from '../data/counters';
+import { DUEL } from '../data/forks';
+import { icon } from './icons';
 import { BETWEEN } from '../data/missions/between';
 import { ENDINGS } from '../data/missions/c';
 import { UNITS } from '../data/units';
@@ -72,7 +76,7 @@ export class Menu {
     this.show(
       `<div class="menu"><h1>Куролесье</h1><div class="sub">Бобыли и Кукичи</div><div class="small-note">Игре тесно. Разверните окно хотя бы до 1280 × 720, иначе буквы мелкие.</div><div class="cols">
       <div class="card frame">${this.books()}</div>
-      <div class="stack"><div class="card frame"><h2>Бой</h2><div class="opts"><label for="sa">Вы</label><select id="sa">${sides}</select><label for="sb">Компьютер</label><select id="sb">${sides}</select></div><div class="pair"><button class="btn big" data-a="fight">Против компьютера</button><button class="btn big" data-a="net">С другом по сети</button></div></div>
+      <div class="stack"><div class="card frame"><h2>Бой</h2><div class="opts"><label for="sa">Вы</label><select id="sa">${sides}</select><label for="sb">Компьютер</label><select id="sb">${sides}</select></div><div class="pair"><button class="btn big" data-a="fight">Против компьютера</button><button class="btn big" data-a="net">С другом по сети</button></div><div class="acts tight"><button class="btn" data-a="heroes">Герои и контрпики</button></div></div>
       <div class="card frame"><h2>Настройки</h2>${this.options()}<div class="acts"><button class="btn" data-a="help">Управление</button><button class="btn" data-a="credits">Титры</button><button class="btn" data-a="wipe">Начать летопись заново</button></div></div>
       <div class="card frame tally"><span>Ложек: ${s.spoons.length} из 10. Поручений: ${MISSIONS.filter((m) => s.flags[`t_${m.id}`]).length} из 10. Концовок: ${s.endings.length} из 3.</span><div class="pair"><button class="btn" data-a="chron">Что записано</button><button class="btn" data-a="cast">Действующие лица</button></div></div></div></div></div>`,
       false,
@@ -87,6 +91,7 @@ export class Menu {
         son: () => g.startMission(SON),
         fight: () => g.startSkirmish((document.getElementById('sa') as HTMLSelectElement).value as SideId, (document.getElementById('sb') as HTMLSelectElement).value as SideId),
         net: () => this.netMenu(),
+        heroes: () => this.codex((document.getElementById('sa') as HTMLSelectElement).value as SideId, () => this.main()),
         help: () => this.help(() => this.main()),
         credits: () => this.credits(() => this.main()),
         chron: () => this.chronicle(() => this.main()),
@@ -327,15 +332,16 @@ export class Menu {
     const alive = (o: number) => w.list.filter((e) => !e.dead && e.owner === o && e.isUnit && !e.expire).reduce((n, e) => n + (e.def.food ?? 0), 0);
     const hero = (o: number) => Math.max(0, ...w.list.filter((e) => !e.dead && e.owner === o && e.def.hero && !e.expire).map((e) => e.level), ...w.players[o].fallen.map((f) => f.level));
     const st = (o: number) => w.players[o].stats;
+    const team = (o: number): [string, number][] => [...w.list.filter((e) => !e.dead && e.owner === o && e.def.hero && !e.expire).map((e): [string, number] => [e.def.id, e.level]), ...w.players[o].fallen.map((f): [string, number] => [f.def, f.level])];
     const rows: [string, (o: number) => number][] = [
-      ['Собрано кукишей, пыли и мяка', (o) => st(o).got],
+      ['Собрано кукичей, дерева и еды', (o) => st(o).got],
       ['Обучено и нанято', (o) => st(o).trained + st(o).hired],
       ['Построено', (o) => st(o).built],
       ['Побеждено врагов', (o) => st(o).beaten],
       ['Потеряно своих', (o) => st(o).lost],
       ['Лучший герой, уровень', hero],
     ];
-    const table = `<table class="duel-stats"><tr><th>Время боя ${clock(Math.floor(w.tick / 20))}</th><th>Вы</th><th>Соперник</th></tr>${rows.map(([name, f]) => `<tr><td>${name}</td><td>${Math.round(f(me))}</td><td>${Math.round(f(op))}</td></tr>`).join('')}</table>`;
+    const table = `<table class="duel-stats"><tr><th>Время боя ${clock(Math.floor(w.tick / 20))}</th><th>Вы</th><th>Соперник</th></tr>${rows.map(([name, f]) => `<tr><td>${name}</td><td>${Math.round(f(me))}</td><td>${Math.round(f(op))}</td></tr>`).join('')}<tr><td>Герои</td>${[me, op].map((o) => `<td><div class="team">${team(o).map(([id, lv]) => `<span title="${UNITS[id].name}, уровень ${lv}"><img src="${this.g.hud.portraits[id] ?? ''}" alt="${UNITS[id].name}">${lv}</span>`).join('') || '—'}</div></td>`).join('')}</tr></table>`;
     const a = [...st(me).army, alive(me)];
     const b = [...st(op).army, alive(op)];
     const t = a.map((_, i) => (i < a.length - 1 ? ((i + 1) * ARMY_EVERY) / 20 : w.tick / 20));
@@ -450,6 +456,36 @@ export class Menu {
       { back },
       back,
     );
+  }
+
+  codex(side: SideId, back: () => void, pick = FACTIONS[side].heroes[0]): void {
+    const all = PLAYABLE.flatMap((s) => FACTIONS[s].heroes);
+    const { portraits } = this.g.hud;
+    const d = UNITS[pick];
+    const r = ROLES[pick];
+    const face = (id: string, on = false) => `<button class="mini ${on ? 'on' : ''}" data-a="who" data-n="${id}" title="${UNITS[id].name}"><img src="${portraits[id] ?? ''}" alt="${UNITS[id].name}"></button>`;
+    const row = (title: string, l: string[]) => `<div class="vs"><b>${title}</b><div>${l.length ? l.map((id) => face(id)).join('') : '<i>никого</i>'}</div></div>`;
+    const skills = d.abilities!
+      .map((id) => {
+        const a = ABILITIES[id];
+        return `<div class="ln"><img class="ic" src="${icon(a.icon)}" alt=""><div><b>${a.name}</b><p>${a.desc}${DUEL[id]?.note ? ` ${DUEL[id].note}` : ''}</p></div></div>`;
+      })
+      .join('');
+    const top = this.root.querySelector('.codex')?.scrollTop ?? 0;
+    this.show(
+      `<div class="book page codex"><h2>Герои и контрпики</h2><div class="where">Только для боя. Соперник виден сразу, как позвал героя, так что второго и третьего выбирайте под него</div>
+      <div class="picks">${PLAYABLE.map((s) => `<div><b>${FACTIONS[s].name}</b><div>${FACTIONS[s].heroes.map((id) => face(id, id === pick)).join('')}</div></div>`).join('')}</div>
+      <div class="who"><img src="${portraits[pick] ?? ''}" alt=""><div><h3>${d.name}</h3><p>${d.desc}</p><p><b>${r.role}:</b> ${r.is.map((t) => TAGS[t]).join(', ')}. Хорош против ${strong(pick)}.</p></div></div>
+      ${row('Силён против', all.filter((q) => edge(pick, q) > 0))}${row('Слаб против', all.filter((q) => edge(pick, q) < 0))}
+      <ul class="why">${Object.values(r.vs).map((t) => `<li>${t}.</li>`).join('')}</ul>
+      <div class="scene cast">${skills}</div>
+      <div class="acts"><button class="btn big first" data-a="back">Закрыть</button></div></div>`,
+      true,
+      { back, who: (b) => this.codex(side, back, b.dataset.n!) },
+      back,
+    );
+    const el = this.root.querySelector('.codex');
+    if (el) el.scrollTop = top;
   }
 
   cast(back: () => void): void {
@@ -737,9 +773,13 @@ export class Menu {
       `<div class="book page net lobby"><h2>Бой с другом</h2><div class="where" id="lw"></div>
       <table class="duel"><tr><td>Вы</td><td>${this.picker('ls', s.sides[s.me])}</td><td id="lr0"></td></tr><tr><td>Друг</td><td id="lo"></td><td id="lr1"></td></tr></table>
       <div class="chat" id="lc"></div><input id="li" maxlength="200" placeholder="Сообщение другу, Enter — отправить">
-      <div class="acts"><button class="btn big first" data-a="go" id="lg"></button><button class="btn big alt" data-a="leave">Выйти</button></div></div>`,
+      <div class="acts"><button class="btn big first" data-a="go" id="lg"></button><button class="btn big" data-a="heroes">Герои и контрпики</button><button class="btn big alt" data-a="leave">Выйти</button></div></div>`,
       true,
       {
+        heroes: () => {
+          this.screen = 'codex';
+          this.codex(s.sides[s.me], () => (s === this.g.net && !s.lock ? this.lobby(s) : this.close()));
+        },
         go: () => (s.me === 0 ? s.start() : s.setReady(!s.ready[1])),
         leave,
       },

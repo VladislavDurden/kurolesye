@@ -255,3 +255,25 @@ button.blot:active { transform: scale(0.96); }
 .book .key.wait { background: #a34a64; }
 .keys.rebind td:last-child { text-align: right; }
 .key-grid { display: grid; grid-template-columns: repeat(4, 64px); gap: 6px; }
+
+.steps .good { color: #a8f0c0; font-style: normal; }
+.steps .bad { color: #ffb49a; font-style: normal; }
+.acts.tight { margin-top: 10px; }
+.codex .picks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 10px 0 14px; font-size: 14px; }
+.codex .picks > div > div, .codex .vs > div { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+.codex .mini { width: 46px; height: 46px; padding: 0; border: 2px solid #b39a6a; border-radius: 4px; background: #2b2438; cursor: pointer; }
+.codex .mini img { width: 100%; height: 100%; display: block; }
+.codex .mini:hover, .codex .mini:active, .codex .mini.on { border-color: #7a2440; box-shadow: 0 0 0 2px #7a244055; }
+.codex .who { display: flex; gap: 14px; align-items: flex-start; }
+.codex .who > img { width: 92px; height: 92px; flex: none; border: 2px solid #7a6a4a; }
+.codex .who h3 { margin: 0 0 4px; }
+.codex .who p { margin: 0 0 6px; }
+.codex .vs { display: flex; gap: 12px; align-items: center; margin-top: 8px; }
+.codex .vs > b { width: 120px; flex: none; }
+.codex .why { margin: 10px 0 12px; padding-left: 20px; }
+.codex .ln img.ic { width: 40px; height: 40px; background: #2b2438; padding: 5px; box-sizing: border-box; }
+.foe { width: 46px; pointer-events: auto; }
+.foe img { width: 46px; height: 46px; display: block; border: 3px solid #a8402f; border-radius: 6px; box-sizing: border-box; }
+.team { display: flex; gap: 6px; justify-content: center; }
+.team span { display: inline-flex; flex-direction: column; align-items: center; font-size: 12px; }
+.team img { width: 34px; height: 34px; border: 1px solid #7a6a4a; background: #2b2438; }

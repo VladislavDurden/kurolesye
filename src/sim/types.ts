@@ -91,6 +91,10 @@ export interface Tune {
   mana?: number;
   rich?: number;
   free?: boolean;
+  foil?: number;
+  add?: Effect[];
+  swap?: Record<string, string>;
+  note?: string;
 }
 
 export interface Fork {
@@ -163,12 +167,17 @@ export interface BuffDef {
   lost?: boolean;
   split?: boolean;
   scaled?: boolean;
+  mute?: boolean;
+  root?: boolean;
+  ward?: boolean;
+  bare?: boolean;
+  dry?: boolean;
   then?: { buff: string; dur: number };
 }
 
 export type Effect =
   | { do: 'buff'; buff: string; dur: Num; on: 'self' | 'target' | 'area'; radius?: Num; side?: 'ally' | 'enemy' }
-  | { do: 'damage'; n: Num; on: 'target' | 'area'; radius?: Num; pct?: boolean }
+  | { do: 'damage'; n: Num; on: 'target' | 'area'; radius?: Num; pct?: boolean; foil?: number }
   | { do: 'heal'; n: Num; on: 'self' | 'target' | 'area'; radius?: Num }
   | { do: 'zone'; fx: string; radius: Num; dur: Num; heal: Num }
   | { do: 'reveal'; dur: Num }
@@ -180,6 +189,10 @@ export type Effect =
   | { do: 'hurt'; pct: number }
   | { do: 'thanks'; window: number }
   | { do: 'mana'; n: number }
+  | { do: 'purge'; on: 'self' | 'target' | 'area'; radius?: Num; side: 'ally' | 'enemy' }
+  | { do: 'burn'; n: Num; on: 'target' | 'area'; radius?: Num }
+  | { do: 'dismiss'; on: 'target' | 'area'; radius?: Num }
+  | { do: 'steal' }
   | { do: 'respec' }
   | { do: 'recall' };
 
@@ -214,6 +227,7 @@ export interface ItemDef {
   hp?: number;
   atk?: number;
   speed?: number;
+  dry?: number;
 }
 
 export interface FactionDef {

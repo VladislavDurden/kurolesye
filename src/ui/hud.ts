@@ -1,12 +1,15 @@
 import { keyOf, short } from '../keys';
 import { panelTop } from './scale';
 import { ABILITIES, BUFFS, ITEMS } from '../data/abilities';
+import { FACTIONS } from '../data/factions';
+import { ROLES, edge, strong, why } from '../data/counters';
 import { UNITS, def } from '../data/units';
 import type { Entity } from '../sim/entity';
 import { T } from '../sim/grid';
 import { HUMAN, val } from '../sim/types';
 import type { AbilityDef, Cost, Num } from '../sim/types';
 import { FEAST, LEVELS, OF_RES, SEATS } from '../sim/world';
+import type { World } from '../sim/world';
 import type { Game } from '../game';
 import { ITEM_ICONS, icon } from './icons';
 import { VOICES } from '../data/voices';
@@ -64,6 +67,21 @@ const costText = (c: Cost | undefined, food?: number): string => {
   if (c?.eda) p.push(`${c.eda} еды`);
   if (food) p.push(`${food} кашки`);
   return p.join(', ');
+};
+
+export const rivals = (w: World): string[] => {
+  const ids = w.list.filter((e) => !e.dead && e.def.hero && !e.expire && e.owner !== 2 && w.hostile(w.me, e.owner)).map((e) => e.def.id);
+  for (const p of w.players) if (p.id < 2 && w.hostile(w.me, p.id)) ids.push(...p.fallen.map((f) => f.def));
+  return [...new Set(ids)];
+};
+
+const counterText = (id: string, foes: string[]): string => {
+  const r = ROLES[id];
+  if (!r) return '';
+  const names = (l: string[]) => l.map((q) => def(q).name).join(', ');
+  const good = foes.filter((q) => edge(id, q) > 0);
+  const bad = foes.filter((q) => edge(id, q) < 0);
+  return `<small class="steps"><b>${r.role}.</b> Хорош против ${strong(id)}.${good.length ? `<br><i class="good">Сейчас силён против: ${names(good)}. ${why(id, good[0])}.</i>` : ''}${bad.length ? `<br><i class="bad">Сейчас слаб против: ${names(bad)}. ${why(bad[0], id)}.</i>` : ''}</small>`;
 };
 
 const MINI = ['#4c7352', '#97784f', '#2d6276', '#24463a', '#57525e', '#5aa08d', '#5f5838', '#8a8076'];
@@ -309,6 +327,7 @@ export class Hud {
     this.set(
       this.heroes,
       hs.map((e) => `<button class="hero ${g.sel.has(e.id) ? 'on' : ''}" data-id="${e.id}" title="${e.def.name}"><img src="${this.portraits[e.def.id] ?? ''}" alt=""><em class="${e.points || w.forkDue(e) ? 'up' : ''}">${e.level}${e.points || w.forkDue(e) ? '+' : ''}</em><i><u style="width:${Math.round((e.hp / e.maxHp) * 100)}%"></u></i><i><u style="width:${Math.round((e.mana / Math.max(1, e.maxMana)) * 100)}%"></u></i></button>`).join('') +
+        (w.rules.skirmish ? rivals(w).map((id) => `<div class="foe" title="Герой соперника: ${def(id).name}. Хорош против ${strong(id)}. Против него: ${FACTIONS[p.side].heroes.filter((q) => edge(q, id) > 0).map((q) => def(q).name).join(', ') || 'беруши и веник из корчмы'}"><img src="${this.portraits[id] ?? ''}" alt="${def(id).name}"></div>`).join('') : '') +
         (idle ? `<button class="btn idle" title="Следующий свободный рабочий (точка)">Без дела: ${idle}</button>` : ''),
     );
     this.drawInfo();
@@ -389,7 +408,7 @@ export class Hud {
       });
       e.def.hires?.forEach((id, i) => {
         const d = def(id);
-        out[i] = { img: this.portraits[id], pic: true, title: d.name, desc: d.desc, cost: costText(d.cost, d.food), err: w.canPay(w.me, d.cost), run: () => g.tell(g.act({ t: 'recruit', id: e.id, def: id })) };
+        out[(e.def.sells?.length ?? 0) + i] = { img: this.portraits[id], pic: true, title: d.name, desc: d.desc, cost: costText(d.cost, d.food), err: w.canPay(w.me, d.cost), run: () => g.tell(g.act({ t: 'recruit', id: e.id, def: id })) };
       });
       return out;
     }
@@ -398,6 +417,7 @@ export class Hud {
         out[11] = { img: icon('cross:#ff8b78'), title: 'Разобрать', desc: 'Вернёт три четверти цены.', run: () => g.act({ t: 'scrap', id: e.id }) };
         return out;
       }
+      const foes = w.rules.skirmish ? rivals(w) : [];
       e.def.trains?.forEach((id, i) => {
         const d = def(id);
         if (d.hero && w.heroState(w.me, id) === 'alive') return;
@@ -406,7 +426,7 @@ export class Hud {
         const miss = w.lacks(w.me, d.needs);
         const fallen = d.hero && w.heroState(w.me, id) === 'fallen';
         const food = (d.food ?? 0) + (d.pairWith ? def(d.pairWith).food ?? 0 : 0);
-        out[i] = { img: this.portraits[id], pic: true, title: fallen ? `Выкупить: ${d.name}` : d.pairWith ? (d.pairWith === id ? `${d.name}, пара` : `${d.name} и ${def(d.pairWith).name}`) : d.name, desc: d.desc, cost: costText(c, food), err: miss ? `Сначала нужно здание: ${miss}` : w.heroGate(w.me, id) ?? w.canPay(w.me, c), run: () => g.tell(g.act({ t: 'train', id: e.id, def: id })) };
+        out[i] = { img: this.portraits[id], pic: true, title: fallen ? `Выкупить: ${d.name}` : d.pairWith ? (d.pairWith === id ? `${d.name}, пара` : `${d.name} и ${def(d.pairWith).name}`) : d.name, desc: d.desc + (d.hero && w.rules.skirmish ? counterText(id, foes) : ''), cost: costText(c, food), err: miss ? `Сначала нужно здание: ${miss}` : w.heroGate(w.me, id) ?? w.canPay(w.me, c), run: () => g.tell(g.act({ t: 'train', id: e.id, def: id })) };
       });
       if (e.has('office')) out[4] = { img: icon('sheet:#f2ead6'), title: 'Позвать за бумажки', desc: 'Ближайший батракан сядет за стол. Все бумажки за месяц идут в отчёт.', run: () => g.tell(g.act({ t: 'call', id: e.id })) };
       if (e.has('canteen')) out[0] = { img: icon('loaf:#e0b070'), title: 'Раздать мякиши', desc: 'Всё войско жуёт 20 секунд и лечится. Мякиши батраканы выменивают на кукиши в конце месяца.', cost: `${FEAST} мякишей`, err: p.myak < FEAST ? 'Не хватает мякишей' : null, run: () => g.tell(g.act({ t: 'feast' })) };

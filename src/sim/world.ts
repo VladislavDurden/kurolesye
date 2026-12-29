@@ -1,6 +1,6 @@
 import { ABILITIES, BUFFS, ITEMS } from '../data/abilities';
 import { FACTIONS } from '../data/factions';
-import { DUEL, DUEL_UNITS } from '../data/forks';
+import { DUEL, DUEL_UNITS, SPIES } from '../data/forks';
 import { def } from '../data/units';
 import { Entity } from './entity';
 import { Fog } from './fog';
@@ -21,6 +21,7 @@ const SHARE: Record<Res, number> = { kuk: 6, les: 2.4, eda: 1.8 };
 const HERD_EVERY = 1100;
 export const OF_RES: Record<Res, string> = { kuk: 'кукичей', les: 'дерева', eda: 'еды' };
 const PAPER = 3;
+const DRY = 0.2;
 export const DESKS: readonly (readonly [number, number])[] = [[-0.75, 3], [0.75, 3], [-2.25, 3], [2.25, 3], [-0.75, 4.7], [0.75, 4.7], [-2.25, 4.7], [2.25, 4.7], [-3.2, 0.6], [3.2, 0.6], [-3.2, -1], [3.2, -1]];
 export const SEATS = 8;
 export const FEAST = 10;
@@ -59,12 +60,17 @@ interface Mods {
   invis: boolean;
   panic: boolean;
   split: boolean;
+  mute: boolean;
+  root: boolean;
+  ward: boolean;
+  bare: boolean;
+  dry: boolean;
 }
 
 const price = (f: Effect): boolean =>
   f.do === 'hurt' || f.do === 'gaze' || f.do === 'thanks' || (f.do === 'buff' && !BUFFS[f.buff].good && (f.on === 'self' || f.side === 'ally'));
 
-const PLAIN: Mods = { speed: 1, atk: 1, dmg: 1, armor: 0, hps: 0, stun: false, disarm: false, invis: false, panic: false, split: false };
+const PLAIN: Mods = { speed: 1, atk: 1, dmg: 1, armor: 0, hps: 0, stun: false, disarm: false, invis: false, panic: false, split: false, mute: false, root: false, ward: false, bare: false, dry: false };
 
 export interface Scenario {
   update(w: World): void;
@@ -403,6 +409,11 @@ export class World {
       m.invis ||= !!d.invis;
       m.panic ||= !!d.panic;
       m.split ||= !!d.split;
+      m.mute ||= !!d.mute;
+      m.root ||= !!d.root;
+      m.ward ||= !!d.ward;
+      m.bare ||= !!d.bare;
+      m.dry ||= !!d.dry;
     }
     return m;
   }
@@ -413,6 +424,10 @@ export class World {
     const p = this.get(e.pair);
     if (!p) return -1;
     return hypot(p.x - e.x, p.y - e.y) < 7 ? 1 : 0;
+  }
+
+  private mend(e: Entity, n: number, m = this.mods(e)): void {
+    e.hp = Math.min(e.maxHp, e.hp + (m.dry ? n * DRY : n));
   }
 
   power(e: Entity): number {
@@ -437,7 +452,9 @@ export class World {
 
   concealed(e: Entity): boolean {
     if (!e.isUnit) return false;
-    let hide = this.mods(e).invis;
+    const m = this.mods(e);
+    if (m.bare) return false;
+    let hide = m.invis;
     if (!hide && e.has('dew') && this.tick - e.strikeAt > 40 && this.grid.at(e.x, e.y) === T.dew) hide = true;
     if (!hide && e.has('puddle') && this.tick - e.movedAt > 30 && this.tick - e.strikeAt > 40) hide = true;
     return hide;
@@ -446,8 +463,10 @@ export class World {
   hidden(e: Entity, from: number): boolean {
     if (!this.concealed(e)) return false;
     let spotted = false;
-    this.near(e.x, e.y, 1.5, (o) => {
-      if (o.isUnit && !o.kok && this.hostile(o.owner, e.owner) && this.players[o.owner].team === this.players[from].team) spotted = true;
+    const duel = this.rules.skirmish;
+    this.near(e.x, e.y, duel ? 7 : 1.5, (o, d) => {
+      if (spotted || o.kok || d > (duel ? SPIES[o.def.id] ?? 1.5 : 1.5) || !(o.isUnit || (duel && o.built >= 1 && SPIES[o.def.id]))) return;
+      if (this.hostile(o.owner, e.owner) && this.players[o.owner].team === this.players[from].team) spotted = true;
     });
     return !spotted;
   }
@@ -504,7 +523,7 @@ export class World {
       if (this.tick % 80 === e.id % 80) e.orders = [{ t: 'move', x: e.homeX + this.rng.range(-3, 3), y: e.homeY + this.rng.range(-3, 3) }];
     }
     const regen = (e.def.hero ? 1 + (e.level - 1) * (this.grow(e).regen ?? 0) + this.bonus(e, 'regen') : 0.4) + m.hps + (this.pairState(e) > 0 ? 1 : 0);
-    if (e.hp < e.maxHp) e.hp = Math.min(e.maxHp, e.hp + regen * DT);
+    if (e.hp < e.maxHp) this.mend(e, regen * DT, m);
     if (e.mana < e.maxMana) e.mana = Math.min(e.maxMana, e.mana + (0.9 + e.level * 0.15) * DT);
     for (const k in e.cds) if (e.cds[k] > 0) e.cds[k] -= DT;
     if (e.cd > 0) e.cd -= DT * m.atk * (e.def.hero ? 1 + (e.level - 1) * (this.grow(e).atk ?? 0) + this.bonus(e, 'atk') + this.carried(e, 'atk') : 1);
@@ -758,6 +777,7 @@ export class World {
       src.stunCd = a.stunCd ?? 4;
       this.addBuff(t, 'stun', a.stun);
     }
+    if (src?.items.length && t.isUnit) for (const it of src.items) if (ITEMS[it].dry) this.addBuff(t, 'dry', ITEMS[it].dry!);
     if (a?.dispel) t.buffs = t.buffs.filter((b) => !BUFFS[b.id].good);
     this.harm(t, d, src);
     if (splash && src)
@@ -931,6 +951,7 @@ export class World {
       dy = sin(a);
     }
     const l = hypot(dx, dy) || 1;
+    if (m.root) return;
     const s = (e.def.speed ?? 3) * m.speed * 1.2 * DT;
     for (const turn of [0, 0.7, -0.7, 1.5, -1.5]) {
       const c = cos(turn);
@@ -959,6 +980,7 @@ export class World {
   private go(e: Entity, x: number, y: number, m: Mods): boolean {
     const d = hypot(x - e.x, y - e.y);
     if (d < 0.12) return true;
+    if (m.root) return false;
     const shift = e.path ? hypot(e.gx - x, e.gy - y) : 99;
     if (!e.path || (shift > 0.9 && this.tick >= e.repath)) {
       if (this.tick < e.repath) return false;
@@ -1089,7 +1111,7 @@ export class World {
       this.near(z.x, z.y, z.r, (e) => {
         if (!e.isUnit || this.players[e.owner].team !== this.players[z.owner].team) return;
         if (z.fx === 'water' && e.has('thin')) this.harm(e, 8 * DT, null);
-        else e.hp = Math.min(e.maxHp, e.hp + z.heal * DT);
+        else this.mend(e, z.heal * DT);
       });
     this.zones = this.zones.filter((z) => z.until > this.tick);
   }
@@ -1416,6 +1438,26 @@ export class World {
     });
   }
 
+  private legal(c: Cmd, one: Entity | null): boolean {
+    const id = c.def ?? '';
+    const at = c.id ? this.get(c.id) : undefined;
+    switch (c.t) {
+      case 'build':
+        return !!one?.def.builds?.includes(id);
+      case 'train':
+        return !!one?.def.trains?.includes(id);
+      case 'cast':
+      case 'learn':
+        return !!one?.def.abilities?.includes(id);
+      case 'buy':
+        return !!at?.def.sells?.includes(id);
+      case 'recruit':
+        return !!at?.def.hires?.includes(id);
+      default:
+        return true;
+    }
+  }
+
   exec(c: Cmd): string | null {
     this.log.push({ k: this.tick, ...c });
     const own = (id: number | undefined): Entity | null => {
@@ -1427,6 +1469,7 @@ export class World {
     const x = c.x ?? 0;
     const y = c.y ?? 0;
     const q = !!c.q;
+    if (!this.legal(c, one)) return 'Так нельзя';
     switch (c.t) {
       case 'fork':
         return one && c.def ? this.fork(one, c.def) : null;
@@ -1499,6 +1542,8 @@ export class World {
       mix(e.orders.length);
       mix(e.mana);
       mix(e.xp);
+      mix(e.buffs.length);
+      mix(e.items.length);
     }
     mix(this.rng.state);
     mix(this.felled);
@@ -1811,7 +1856,9 @@ export class World {
     const sc = <T extends Num | undefined>(n: T, m: number): T => (n === undefined || m === 1 ? n : Array.isArray(n) ? n.map((x) => x * m) : (n as number) * m) as T;
     const free = ts.some((t) => t.free);
     const effects: Effect[] = [];
-    for (const f of a.effects) {
+    const swap = duel?.swap;
+    const base = swap ? a.effects.map((f) => (f.do === 'buff' && swap[f.buff] ? { ...f, buff: swap[f.buff] } : f)) : a.effects;
+    for (const f of duel?.add ? [...base, ...duel.add] : base) {
       if (free && price(f)) continue;
       if (price(f)) {
         effects.push(f);
@@ -1822,10 +1869,12 @@ export class World {
       if ('n' in g && typeof g.n !== 'undefined' && !(g.do === 'damage' && g.pct)) g.n = sc(g.n, k('n'));
       if ('radius' in g) g.radius = sc(g.radius, k('radius'));
       if ('heal' in g) g.heal = sc(g.heal, k('heal'));
+      if (g.do === 'damage' && duel?.foil) (g as { foil?: number }).foil = duel.foil;
       effects.push(g as Effect);
     }
     return {
       ...a,
+      desc: duel?.note ? `${a.desc} ${duel.note}` : a.desc,
       radius: sc(a.radius, k('radius')),
       cd: sc(a.cd, k('cd')),
       mana: sc(a.mana, k('mana')),
@@ -1900,7 +1949,7 @@ export class World {
         if (o.isUnit && !o.kok && this.players[o.owner].team === this.players[e.owner].team) this.addBuff(o, id, 0.8, k);
       });
     if (e.def.aura) apply(e.def.aura.buff, e.def.aura.radius, 1);
-    if (!e.def.hero) return;
+    if (!e.def.hero || this.mods(e).mute) return;
     for (const a of e.def.abilities ?? []) {
       const u = this.tuned(e, ABILITIES[a]).aura;
       const rank = e.ranks[a] ?? 0;
@@ -2330,11 +2379,19 @@ export class World {
     return true;
   }
 
+  private hush(e: Entity, a: AbilityDef): string | null {
+    const m = this.mods(e);
+    if (m.mute) return 'Герой молчит: умения не работают';
+    return m.root && a.effects.some((f) => f.do === 'dash') ? 'Герой прилип к месту' : null;
+  }
+
   useAbility(e: Entity, id: string, x: number, y: number, tid: number, queue = false): string | null {
     const a = this.tuned(e, ABILITIES[id]);
     const r = e.ranks[id] ?? 0;
     if (a.target === 'passive') return null;
     if (r <= 0) return 'Умение не изучено';
+    const block = this.hush(e, a);
+    if (block) return block;
     if ((e.cds[id] ?? 0) > 0) return 'Ещё не готово';
     if (e.mana < val(a.mana, r)) return 'Не хватает духа';
     const err = this.canPay(e.owner, a.cost);
@@ -2345,7 +2402,7 @@ export class World {
     if (a.target === 'self') {
       const m = this.mods(e);
       if (m.stun || m.panic) return 'Сейчас не может';
-      this.cast(e, a, e.x, e.y, e);
+      this.cast(e, ABILITIES[id], e.x, e.y, e);
       return null;
     }
     this.give(e, { t: 'cast', ab: id, x, y, id: t?.id ?? 0 }, queue);
@@ -2355,7 +2412,7 @@ export class World {
   private cast(e: Entity, base: AbilityDef, x: number, y: number, t?: Entity): void {
     const a = this.tuned(e, base);
     const r = e.ranks[a.id] ?? 1;
-    if (e.mana < val(a.mana, r) || (e.cds[a.id] ?? 0) > 0 || this.canPay(e.owner, a.cost)) return;
+    if (e.mana < val(a.mana, r) || (e.cds[a.id] ?? 0) > 0 || this.canPay(e.owner, a.cost) || this.hush(e, a)) return;
     e.mana -= val(a.mana, r);
     e.cds[a.id] = val(a.cd, r);
     this.pay(e.owner, a.cost);
@@ -2374,16 +2431,37 @@ export class World {
       });
       return out;
     };
-    const who = (on: 'self' | 'target' | 'area', radius: number, foe: boolean): Entity[] => (on === 'self' ? [e] : on === 'target' ? (t ? [t] : []) : area(radius, foe));
+    const who = (on: 'self' | 'target' | 'area', radius: number, foe: boolean): Entity[] =>
+      (on === 'self' ? [e] : on === 'target' ? (t ? [t] : []) : area(radius, foe)).filter((o) => !this.hostile(e.owner, o.owner) || !this.mods(o).ward);
     switch (f.do) {
       case 'buff':
         for (const o of who(f.on, val(f.radius, r, 3), f.side === 'enemy')) this.addBuff(o, f.buff, val(f.dur, r), 1, x, y);
         return;
       case 'damage':
-        for (const o of who(f.on, val(f.radius, r, 3), true)) this.harm(o, f.pct ? o.hp * val(f.n, r) : val(f.n, r), e);
+        for (const o of who(f.on, val(f.radius, r, 3), true)) this.harm(o, (f.pct ? o.hp * val(f.n, r) : val(f.n, r)) * (o.expire ? f.foil ?? 1 : 1), e);
         return;
       case 'heal':
-        for (const o of who(f.on, val(f.radius, r, 3), false)) o.hp = Math.min(o.maxHp, o.hp + val(f.n, r));
+        for (const o of who(f.on, val(f.radius, r, 3), false)) this.mend(o, val(f.n, r));
+        return;
+      case 'purge':
+        for (const o of who(f.on, val(f.radius, r, 3), f.side === 'enemy')) o.buffs = o.buffs.filter((b) => !!BUFFS[b.id].good !== (f.side === 'enemy'));
+        return;
+      case 'burn':
+        for (const o of who(f.on, val(f.radius, r, 3), true)) {
+          const n = Math.min(o.mana, val(f.n, r));
+          if (n <= 0) continue;
+          o.mana -= n;
+          this.harm(o, n, e);
+        }
+        return;
+      case 'dismiss':
+        for (const o of who(f.on, val(f.radius, r, 3), true)) if (o.expire) this.harm(o, o.maxHp * 9, e);
+        return;
+      case 'steal':
+        for (const o of who('target', 0, true)) {
+          for (const b of o.buffs) if (BUFFS[b.id].good) this.addBuff(e, b.id, (b.until - this.tick) * DT, b.k, b.x, b.y);
+          o.buffs = o.buffs.filter((b) => !BUFFS[b.id].good);
+        }
         return;
       case 'zone': {
         const dur = val(f.dur, r);

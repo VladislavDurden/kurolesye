@@ -6,6 +6,7 @@ import { cleanLog, cleanTurns, isSide } from './wire';
 import type { Link, NetCmd, Resume, Wire } from './wire';
 
 export const PAUSES = 3;
+export const SEEDS = 9999;
 
 export const BUILD = typeof __BUILD__ === 'string' ? __BUILD__ : 'dev';
 
@@ -100,6 +101,7 @@ export class Session {
 
   pick(side: SideId): void {
     this.sides[this.me] = side;
+    this.ready = [false, false];
     this.link.send({ k: 'pick', side });
     this.onChange();
   }
@@ -140,7 +142,7 @@ export class Session {
 
   start(): void {
     if (!this.canStart()) return;
-    const seed = 1 + Math.floor(Math.random() * 9);
+    const seed = 1 + Math.floor(Math.random() * SEEDS);
     const delay = this.want();
     this.seed = seed;
     this.delay = delay;
@@ -192,7 +194,10 @@ export class Session {
         }
         break;
       case 'pick':
-        if (isSide(m.side) && !this.lock) this.sides[this.other] = m.side;
+        if (isSide(m.side) && !this.lock) {
+          if (this.sides[this.other] !== m.side) this.ready = [false, false];
+          this.sides[this.other] = m.side;
+        }
         break;
       case 'ready':
         if (!this.lock) this.ready[this.other] = m.on === true;

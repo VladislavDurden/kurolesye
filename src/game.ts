@@ -1,5 +1,7 @@
 import { ABILITIES } from './data/abilities';
-import { PLAYABLE } from './data/factions';
+import { BUFFS } from './data/abilities';
+import { edge, isHero } from './data/counters';
+import { FACTIONS, PLAYABLE } from './data/factions';
 import { after, book, isOpen, page, skirmish } from './data/missions';
 import { FRONT } from './data/missions/front';
 import { DRAFTS } from './data/missions/draftscenes';
@@ -23,7 +25,7 @@ import { Hud } from './ui/hud';
 import { actionOf, cellOf, keyOf, loadKeys } from './keys';
 import { Menu } from './ui/menu';
 import type { Lockstep } from './net/lockstep';
-import { BUILD, PAUSES, Session } from './net/session';
+import { BUILD, PAUSES, SEEDS, Session } from './net/session';
 import type { Link, NetCmd, Resume } from './net/wire';
 import { pickCode } from './net/link';
 import { every } from './net/clock';
@@ -52,6 +54,8 @@ const netText = (text: string, won: boolean): string => {
   const p = PAIRS.find((q) => q.includes(text));
   return p ? p[won ? 0 : 1] : text;
 };
+
+const STATES = ['stun', 'sleep', 'mute', 'lost', 'panic', 'shame', 'stuck', 'dry', 'bare', 'lucky', 'sieve'];
 
 export class Game {
   readonly view: View;
@@ -83,6 +87,7 @@ export class Game {
   private spoons = 0;
   private letter = false;
   private cake = false;
+  met = new Set<string>();
   private orderMark: { x: number; y: number; t: number; bad: boolean }[] = [];
   private readonly over: HTMLCanvasElement;
   private readonly root: HTMLElement;
@@ -271,7 +276,8 @@ export class Game {
   startSkirmish(a: SideId, b: SideId): void {
     this.demo = false;
     this.mission = null;
-    const { w, start } = skirmish(a, b, this.save.diff, 1 + Math.floor(Math.random() * 9));
+    this.met.clear();
+    const { w, start } = skirmish(a, b, this.save.diff, 1 + Math.floor(Math.random() * SEEDS));
     this.started = { kind: 'skirmish', def: null, sides: [a, b] };
     this.view.load(w, 'forest');
     this.enter(w, start.x, start.y);
@@ -306,6 +312,7 @@ export class Game {
   private startNet(seed: number, delay: number, sides: [SideId, SideId]): void {
     const s = this.net;
     if (!s) return;
+    this.met.clear();
     const { w } = skirmish(sides[0], sides[1], 1, seed, false, true);
     w.me = s.me;
     this.launch(s, w, delay, sides);
@@ -859,6 +866,14 @@ export class Game {
         case 'trained':
           if (e.owner === this.me) {
             this.sound.play('pick');
+          } else if (w.rules.skirmish && w.hostile(this.me, e.owner)) {
+            const h = w.get(e.id);
+            if (h && isHero(h.def) && !this.met.has(h.def.id)) {
+              this.met.add(h.def.id);
+              const pool = FACTIONS[w.players[this.me].side].heroes;
+              const foil = pool.filter((id) => edge(id, h.def.id) > 0);
+              this.hud.note(`Соперник позвал героя: ${h.def.name}.${foil.length ? ` Против него хорош: ${foil.map((id) => def(id).name).join(', ')}` : ''}`, true);
+            }
           }
           break;
         case 'chop':
@@ -1082,7 +1097,8 @@ export class Game {
     for (const e of w.list) {
       if (e.dead || e.def.kind === 'node' || e.def.kind === 'thing' || e.def.hp > 900 * 10) continue;
       const focus = this.sel.has(e.id) || this.hover === e.id;
-      if (!focus && (e.hp >= e.maxHp || e.owner === 3) && !e.thanks && e.kok !== 2) continue;
+      const state = e.def.hero && e.buffs.length ? STATES.find((id) => e.buff(id)) : undefined;
+      if (!focus && !state && (e.hp >= e.maxHp || e.owner === 3) && !e.thanks && e.kok !== 2) continue;
       if (!w.sees(this.me, e)) continue;
       if (e.has('croak') || e.has('koksha')) continue;
       const top = this.view.height(e.x, e.y) + e.def.height * (e.def.hero ? 1.15 : 1) + (e.def.fly ? 0.9 : 0.25);
@@ -1104,6 +1120,16 @@ export class Game {
       if (e.maxMana && e.owner === this.me) {
         c.fillStyle = '#5aa9e8';
         c.fillRect(x - len / 2, y + 5, (len * e.mana) / e.maxMana, 2);
+      }
+      if (state && !e.thanks) {
+        c.fillStyle = BUFFS[state].good ? '#a8f0c0' : '#ffc0a0';
+        c.strokeStyle = '#0b1014cc';
+        c.lineWidth = 3;
+        c.font = '700 12px Tahoma, sans-serif';
+        c.textAlign = 'center';
+        const say = BUFFS[state].name.split(':')[0];
+        c.strokeText(say, x, y - 5);
+        c.fillText(say, x, y - 5);
       }
       if (e.thanks) {
         c.fillStyle = '#ffd166';

@@ -18,9 +18,9 @@ const hero = (w: World, id: string, level = 1) => {
 };
 
 describe('герои для боя', () => {
-  it('у каждой фракции трое героев, у каждого четыре умения, рост и четыре развилки', () => {
+  it('у каждой фракции четверо героев, у каждого четыре умения, рост и четыре развилки', () => {
     for (const s of PLAYABLE) {
-      expect(FACTIONS[s].heroes.length, s).toBe(3);
+      expect(FACTIONS[s].heroes.length, s).toBe(4);
       for (const id of FACTIONS[s].heroes) {
         const d = UNITS[id];
         expect(d.hero, id).toBe(true);
@@ -50,7 +50,7 @@ describe('герои для боя', () => {
     const w = duel();
     const joe = hero(w, 'joe', 5);
     const fan = hero(w, 'fantas', 5);
-    expect(joe.maxHp - UNITS.joe.hp).toBe(4 * 75 + 60);
+    expect(joe.maxHp - UNITS.joe.hp).toBe(4 * 75 + (UNITS.joe.grow!.hp0 ?? 0));
     expect(fan.maxMana - 150).toBe(4 * 26);
     expect(w.armor(joe)).toBeCloseTo((UNITS.joe.armor ?? 0) + 4 * 0.5);
     w.rules.skirmish = false;
@@ -138,7 +138,7 @@ describe('герои для боя', () => {
     w.useItem(h, h.items.indexOf('svistok'));
     const hall = w.mine(HUMAN).find((e) => e.def.drop)!;
     expect(Math.hypot(h.x - hall.x, h.y - hall.y)).toBeLessThan(6);
-    expect(Object.keys(ITEMS).length).toBe(12);
+    expect(Object.keys(ITEMS).length).toBe(16);
   });
 
   it('Казимир из корчмы таскает кукичи ударом', () => {

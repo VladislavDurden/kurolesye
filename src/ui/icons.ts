@@ -161,6 +161,48 @@ const SHAPES: Record<string, Draw> = {
     g.fillStyle = '#ffffff66';
     disc(g, 16, 6.5, 2);
   },
+  spoon: (g) => {
+    g.save();
+    g.translate(12, 12);
+    g.rotate(0.6);
+    g.beginPath();
+    g.ellipse(0, -6, 4.4, 6, 0, 0, 6.3);
+    g.fill();
+    g.fillRect(-1.3, -1, 2.6, 13);
+    g.restore();
+  },
+  acorn: (g) => {
+    path(g, [6, 11, 18, 11, 17, 17, 12, 23, 7, 17]);
+    g.fillStyle = '#7a5230';
+    g.beginPath();
+    g.ellipse(12, 9, 8, 4.4, 0, 0, 6.3);
+    g.fill();
+    g.fillRect(11, 1, 2.4, 5);
+  },
+  broom: (g) => {
+    g.fillRect(11, 1, 2.4, 12);
+    path(g, [8, 12, 16, 12, 20, 22, 4, 22]);
+    g.fillStyle = '#1b183088';
+    [8, 11.5, 15].forEach((x) => g.fillRect(x, 15, 1.4, 7));
+  },
+  plugs: (g) => {
+    [6, 17].forEach((x) => {
+      disc(g, x, 8, 4.2);
+      g.fillRect(x - 2.4, 9, 4.8, 9);
+    });
+    g.lineWidth = 1.6;
+    g.beginPath();
+    g.moveTo(6, 18);
+    g.quadraticCurveTo(12, 25, 17, 18);
+    g.stroke();
+  },
+  salt: (g) => {
+    path(g, [7, 8, 17, 8, 19, 22, 5, 22]);
+    g.fillStyle = '#c9d2de';
+    g.fillRect(6, 3, 12, 5);
+    g.fillStyle = '#1b1830';
+    [9, 12, 15].forEach((x) => disc(g, x, 5.4, 0.9));
+  },
   hat: (g) => {
     g.fillRect(2, 15, 20, 4);
     g.fillRect(6, 5, 12, 11);
@@ -211,4 +253,4 @@ export const icon = (spec: string): string => {
   return url;
 };
 
-export const ITEM_ICONS: Record<string, string> = { kashka: 'bowl:#f2e6b8', rascheska: 'comb:#e8d9b0', shapec: 'hat:#8fb0d9', sapogi: 'boot:#b98f52', meshok: 'cloud:#d9e06a', svistok: 'note:#ffd166', listok: 'sheet:#f2ead6', shlyapa: 'hat:#c9b6ff', kolokol: 'bolt:#ffd166', korka: 'ring:#ffd23f', glaz: 'eye:#ff8b78', perchatka: 'hand:#f0c14a' };
+export const ITEM_ICONS: Record<string, string> = { kashka: 'bowl:#f2e6b8', rascheska: 'comb:#e8d9b0', shapec: 'hat:#8fb0d9', sapogi: 'boot:#b98f52', meshok: 'cloud:#d9e06a', svistok: 'note:#ffd166', listok: 'sheet:#f2ead6', shlyapa: 'hat:#c9b6ff', kolokol: 'bolt:#ffd166', korka: 'ring:#ffd23f', glaz: 'eye:#ff8b78', perchatka: 'hand:#f0c14a', berushi: 'plugs:#ffb86b', venik: 'broom:#e0c070', muka: 'cloud:#f7f2e6', sol: 'salt:#ffffff' };

@@ -902,8 +902,9 @@ export class View {
     const cv = document.createElement('canvas');
     cv.width = cv.height = size;
     const ctx = cv.getContext('2d')!;
-    const keep = { on: uniforms.uFowOn.value, snap: uniforms.uSnap.value.clone(), ono: uniforms.uOno.value.z, sh: uniforms.uShadowOn.value };
+    const keep = { on: uniforms.uFowOn.value, snap: uniforms.uSnap.value.clone(), ono: uniforms.uOno.value.z, sh: uniforms.uShadowOn.value, map: uniforms.uShadow.value };
     uniforms.uShadowOn.value = 0;
+    uniforms.uShadow.value = null;
     uniforms.uLampN.value = 0;
     uniforms.uNight.value = 0;
     uniforms.uSunDir.value.set(0.5, 0.75, 0.7).normalize();
@@ -944,6 +945,7 @@ export class View {
     this.renderer.setClearColor(this.look.dark, 1);
     rt.dispose();
     uniforms.uShadowOn.value = keep.sh;
+    uniforms.uShadow.value = keep.map;
     uniforms.uFowOn.value = keep.on;
     uniforms.uOno.value.z = keep.ono;
     uniforms.uSnap.value.copy(keep.snap);

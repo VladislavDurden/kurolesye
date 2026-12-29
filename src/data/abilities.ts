@@ -103,6 +103,26 @@ ab('cross', 'Вычеркнуть', 'cross:#7a6bd0', { desc: 'Зачёркива
 ab('inkeat', 'Съесть чернила', 'bowl:#7a6bd0', { desc: 'Лечится и получает 60 духа.', price: 'Секунду облизывается.', target: 'self', cd: 24, mana: 0, ai: 'hurt', effects: [{ do: 'heal', n: [70, 120, 180], on: 'self' }, { do: 'mana', n: 60 }, { do: 'buff', buff: 'stun', dur: 0.9, on: 'self' }] });
 ult('clean', 'Набело', 'star:#7a6bd0', { desc: 'Переписывает последние минуты: свои целы и спешат, враги не помнят, куда шли.', target: 'self', radius: 8, cd: 100, mana: 100, ai: 'fight', effects: [{ do: 'heal', n: 260, on: 'area', radius: 8 }, { do: 'buff', buff: 'haste', dur: 12, on: 'area', radius: 8, side: 'ally' }, { do: 'buff', buff: 'lost', dur: 3, on: 'area', radius: 8, side: 'enemy' }] });
 
+ab('acorn', 'Жёлудь в лоб', 'acorn:#d9a05b', { desc: 'Выбивает из врага дух и бьёт на столько же. Простому бойцу просто больно.', target: 'enemy', range: 7, cd: 10, mana: 40, ai: 'nuke', effects: [{ do: 'damage', n: [35, 60, 90], on: 'target' }, { do: 'burn', n: [40, 65, 90], on: 'target' }] });
+ab('hollow', 'Вид из дупла', 'eye:#ffcf6b', { desc: 'Враги на площади у всех на виду: прятаться бесполезно. Немного жжёт глаза.', target: 'point', range: 9, radius: 4.5, cd: 14, mana: 45, ai: 'area', effects: [{ do: 'damage', n: [25, 45, 70], on: 'area', radius: 4.5 }, { do: 'buff', buff: 'bare', dur: [8, 11, 14], on: 'area', radius: 4.5, side: 'enemy' }] });
+ab('favor', 'Свои люди', 'hand:#ffcf6b', { desc: 'Замолвит слово: со своих на площади слетают чужие чары, и всем легче.', price: 'Слово стоит 15 кукичей.', target: 'point', range: 7, radius: 3.2, cd: 14, mana: 45, cost: { kuk: 15 }, ai: 'heal', effects: [{ do: 'purge', on: 'area', radius: 3.2, side: 'ally' }, { do: 'heal', n: [40, 65, 95], on: 'area', radius: 3.2 }] });
+ult('audit', 'Учёт в дупле', 'star:#ffcf6b', { desc: 'Врагов на площади пересчитывают: дух уходит, умения не работают.', target: 'point', range: 8, radius: 5, cd: 100, mana: 100, ai: 'area', effects: [{ do: 'damage', n: 80, on: 'area', radius: 5 }, { do: 'burn', n: 120, on: 'area', radius: 5 }, { do: 'buff', buff: 'mute', dur: 4, on: 'area', radius: 5, side: 'enemy' }] });
+
+ab('unlist', 'Вычеркнуть из штата', 'cross:#c9a0ff', { desc: 'Урон, и все усиления врага не считаются. Двойника или временного вычёркивает совсем.', target: 'enemy', range: 7, cd: 10, mana: 45, ai: 'nuke', effects: [{ do: 'purge', on: 'target', side: 'enemy' }, { do: 'dismiss', on: 'target' }, { do: 'damage', n: [80, 130, 185], on: 'target' }] });
+ab('hush', 'Тише, идёт приём', 'stop:#c9a0ff', { desc: 'Враги на площади получают по выговору и молчат: умения не работают.', price: 'Говорит шёпотом и сама идёт медленнее.', target: 'point', range: 7, radius: 3, cd: 17, mana: 55, ai: 'area', effects: [{ do: 'damage', n: [45, 75, 105], on: 'area', radius: 3 }, { do: 'buff', buff: 'mute', dur: [2, 3, 4], on: 'area', radius: 3, side: 'enemy' }, { do: 'buff', buff: 'sad', dur: 2, on: 'self' }] });
+ab('spravka', 'Справка с печатью', 'sheet:#e8d9ff', { desc: 'Снимает с союзника чужие чары, лечит и даёт броню.', target: 'ally', range: 7, cd: 13, mana: 35, ai: 'buff', effects: [{ do: 'purge', on: 'target', side: 'ally' }, { do: 'heal', n: [70, 115, 165], on: 'target' }, { do: 'buff', buff: 'foldered', dur: [6, 8, 10], on: 'target' }] });
+ult('rgamso', 'РГАМСО', 'star:#c9a0ff', { desc: 'Список на площади: временные вычеркнуты, остальные не могут сойти с места и теряют усиления.', target: 'point', range: 8, radius: 4.5, cd: 100, mana: 100, ai: 'area', effects: [{ do: 'dismiss', on: 'area', radius: 4.5 }, { do: 'purge', on: 'area', radius: 4.5, side: 'enemy' }, { do: 'damage', n: 150, on: 'area', radius: 4.5 }, { do: 'buff', buff: 'stuck', dur: 3.5, on: 'area', radius: 4.5, side: 'enemy' }] });
+
+ab('charm', 'Ложка на удачу', 'spoon:#e0e4ea', { desc: 'Союзник с ложкой в кармане: чужие чары слетают, новые не берут.', price: 'Ложку потом надо вернуть.', target: 'ally', range: 7, cd: 18, mana: 45, ai: 'buff', effects: [{ do: 'purge', on: 'target', side: 'ally' }, { do: 'buff', buff: 'lucky', dur: [3, 4, 5], on: 'target' }] });
+ab('ladle', 'Черпак', 'bowl:#e0e4ea', { desc: 'Прихлопывает врага черпаком: урон, и тот прилипает к месту.', target: 'enemy', range: 3, cd: 11, mana: 45, ai: 'nuke', effects: [{ do: 'damage', n: [65, 105, 150], on: 'target' }, { do: 'buff', buff: 'stuck', dur: [1.5, 2, 2.5], on: 'target' }] });
+ab('chime', 'Перезвон', 'ring:#e0e4ea', { desc: 'Звенит всеми ложками сразу: урон вокруг, враги бьют слабее.', target: 'self', radius: 3, cd: 13, mana: 45, ai: 'fight', effects: [{ do: 'damage', n: [40, 65, 95], on: 'area', radius: 3 }, { do: 'buff', buff: 'grim', dur: [4, 5, 6], on: 'area', radius: 3, side: 'enemy' }] });
+ult('tenspoons', 'Полный прибор', 'star:#e0e4ea', { desc: 'Всем рядом по ложке: пять секунд чужие умения их не берут, бьют чаще.', target: 'self', radius: 7, cd: 100, mana: 100, ai: 'fight', effects: [{ do: 'purge', on: 'area', radius: 7, side: 'ally' }, { do: 'buff', buff: 'lucky', dur: 5, on: 'area', radius: 7, side: 'ally' }, { do: 'buff', buff: 'drum', dur: 10, on: 'area', radius: 7, side: 'ally' }] });
+
+ab('notpass', 'Не пущу', 'hand:#b7a6d9', { desc: 'Враги вокруг прилипают к месту.', price: 'Филипп тоже никуда не торопится.', target: 'self', radius: 3.2, cd: 14, mana: 50, ai: 'fight', effects: [{ do: 'damage', n: [30, 50, 75], on: 'area', radius: 3.2 }, { do: 'buff', buff: 'stuck', dur: [1.5, 2, 2.5], on: 'area', radius: 3.2, side: 'enemy' }, { do: 'buff', buff: 'sad', dur: 1.5, on: 'self' }] });
+ab('newface', 'Чужое лицо', 'mask:#b7a6d9', { desc: 'Примеряет лицо врага: урон, а все его усиления переходят Филиппу.', target: 'enemy', range: 5, cd: 12, mana: 45, ai: 'nuke', effects: [{ do: 'steal' }, { do: 'damage', n: [55, 90, 130], on: 'target' }] });
+ab('crowd', 'Лиц много', 'eye:#b7a6d9', { desc: 'Одно лицо отходит в сторону и дерётся само.', price: 'Отдаёт десятую часть здоровья.', target: 'self', cd: 26, mana: 60, ai: 'fight', effects: [{ do: 'clone', dur: [16, 22, 28], on: 'self' }, { do: 'hurt', pct: 0.1 }] });
+ult('opinion', 'Мнение одно', 'star:#b7a6d9', { desc: 'Все враги вокруг смотрят на Филиппа и не могут бить. Сам он крепчает.', target: 'self', radius: 5.5, cd: 100, mana: 100, ai: 'fight', effects: [{ do: 'buff', buff: 'shame', dur: 4, on: 'area', radius: 5.5, side: 'enemy' }, { do: 'buff', buff: 'jelly', dur: 8, on: 'self' }] });
+
 export const ABILITIES: Readonly<Record<string, AbilityDef>> = list;
 
 export const BUFFS: Readonly<Record<string, BuffDef>> = {
@@ -149,6 +169,12 @@ export const BUFFS: Readonly<Record<string, BuffDef>> = {
   rest: { name: 'Сапоги', good: true, speed: 1.25 },
   fed: { name: 'Наелся мякиша', good: true, speed: 1.2 },
   myakish: { name: 'Жуёт мякиш', good: true, hps: 5 },
+  mute: { name: 'Молчит', good: false, mute: true },
+  stuck: { name: 'Прилип', good: false, root: true },
+  bare: { name: 'На виду', good: false, bare: true },
+  dry: { name: 'Не лечится', good: false, dry: true },
+  lucky: { name: 'С ложкой: умения не берут', good: true, ward: true },
+  sieve: { name: 'Дырявый: умения мимо', good: true, ward: true, armor: 7 },
 };
 
 export const ITEMS: Readonly<Record<string, ItemDef>> = {
@@ -164,4 +190,8 @@ export const ITEMS: Readonly<Record<string, ItemDef>> = {
   korka: { id: 'korka', name: 'Сырная корка', desc: 'Бьёт на 15% чаще. Корку грызут между ударами.', cost: { kuk: 140, eda: 40 }, atk: 0.15 },
   glaz: { id: 'glaz', name: 'Глаз ОНО', desc: 'На 10 секунд видна вся карта. ОНО смотрит, но не за вас.', cost: { kuk: 60, eda: 60 }, effects: [{ do: 'reveal', dur: 10 }] },
   perchatka: { id: 'perchatka', name: 'Перчатка Кривина', desc: 'Урон +14. Без перчаток Кривин курсор не трогает.', cost: { kuk: 240, eda: 80 }, dmg: 14 },
+  berushi: { id: 'berushi', name: 'Беруши', desc: 'Одноразовые. Четыре секунды чужие умения не берут. Против тех, кто бьёт умениями.', cost: { kuk: 90, eda: 20 }, effects: [{ do: 'purge', on: 'self', side: 'ally' }, { do: 'buff', buff: 'lucky', dur: 4, on: 'self' }] },
+  venik: { id: 'venik', name: 'Веник', desc: 'Одноразовый. Сметает с героя чужие чары, даже если он оглушён. Против тех, кто путает.', cost: { kuk: 55 }, effects: [{ do: 'purge', on: 'self', side: 'ally' }] },
+  muka: { id: 'muka', name: 'Горсть муки', desc: 'Одноразовая. Враги вокруг десять секунд на виду. Против тех, кто прячется.', cost: { kuk: 45, eda: 10 }, effects: [{ do: 'buff', buff: 'bare', dur: 10, on: 'area', radius: 8, side: 'enemy' }] },
+  sol: { id: 'sol', name: 'Солонка', desc: 'Урон +5. Кого герой ударил, тот три секунды почти не лечится. Против лекарей.', cost: { kuk: 150, eda: 30 }, dmg: 5, dry: 3 },
 };

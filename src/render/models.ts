@@ -288,6 +288,45 @@ const M: Record<string, Make> = {
     b.cyl(0.11, 0.11, 0.07, 0xa02f3a, 0.23, 0.66, 0.12, { part: armR, piv: [0.23, 1.14, 0] });
     b.cyl(0.25, 0.26, 0.07, 0xffffff, 0, 0.78, 0, { team: true });
   },
+  fuks(b) {
+    const y = man(b, { skin: 0xe9b98c, coat: 0x6b4a2a, h: 1.05, w: 0.95, hair: 0xc8551f });
+    b.cone(0.36, 0.42, 0x6b4a2a, 0, 0.36, 0);
+    b.box(0.3, 0.34, 0.05, 0x3f6b4a, 0, 0.72, 0.235);
+    for (const s of [-1, 1]) {
+      b.cone(0.085, 0.24, 0xc8551f, s * 0.14, y + 0.25, -0.02, { part: head, seg: 4, rz: -s * 0.25 });
+      b.cone(0.045, 0.14, 0x2b1a14, s * 0.14, y + 0.24, 0.025, { part: head, seg: 4, rz: -s * 0.25 });
+      b.cone(0.05, 0.2, 0xc8551f, s * 0.13, y - 0.08, 0.15, { part: head, seg: 4, rz: s * 1.9 });
+    }
+    b.cyl(0.06, 0.06, 0.02, 0xffd98a, 0.08, y + 0.045, 0.21, { part: head, seg: 10, rx: 1.57, glow: true });
+    b.ball(0.2, 0xc8551f, 0, 0.42, -0.36, { s: [0.8, 0.8, 1.3], seg: 7, rx: 0.6 });
+    b.ball(0.15, 0xe07030, 0, 0.6, -0.56, { s: [0.8, 1.2, 0.9], seg: 7 });
+    b.cone(0.1, 0.22, 0xf5e6cc, 0, 0.84, -0.6, { seg: 6 });
+    b.box(0.22, 0.28, 0.08, 0x8a5a2a, -0.34, 0.46, 0.14, { part: armL, piv: [-0.27, 0.86, 0] });
+    b.box(0.18, 0.22, 0.09, 0xf2ead6, -0.34, 0.47, 0.145, { part: armL, piv: [-0.27, 0.86, 0] });
+    b.ball(0.1, 0xb5782e, 0.33, 0.46, 0.14, { part: armR, piv: [0.27, 0.86, 0], s: [0.9, 1.2, 0.9], seg: 8 });
+    b.dome(0.115, 0x6b4a2a, 0.33, 0.52, 0.14, { part: armR, piv: [0.27, 0.86, 0], seg: 8 });
+  },
+  kadry(b) {
+    b.cone(0.46, 0.95, 0x5a3f7a, 0, 0.47, 0, { seg: 10 });
+    b.cone(0.48, 0.16, 0xc9a0ff, 0, 0.09, 0, { seg: 10, glow: true });
+    b.cyl(0.17, 0.22, 0.5, 0xf3d9e2, 0, 1.02, 0);
+    b.cone(0.3, 0.3, 0x7a5aa0, 0, 1.18, -0.03, { seg: 8 });
+    b.ball(0.2, 0xe8bd98, 0, 1.42, 0, { part: head });
+    b.eyes(0.08, 1.46, 0.16, 0.052, { sad: 0.2, lid: 0x7a5aa0 });
+    b.box(0.13, 0.03, 0.04, 0xc23b4a, 0, 1.33, 0.18, { part: head });
+    b.dome(0.235, 0xc9782c, 0, 1.45, -0.04, { part: head });
+    b.ball(0.16, 0xc9782c, 0, 1.71, -0.06, { part: head, seg: 7 });
+    b.box(0.03, 0.34, 0.03, 0xffe27a, 0.1, 1.75, -0.02, { part: head, rz: -0.6, glow: true });
+    b.box(0.03, 0.34, 0.03, 0xffe27a, -0.1, 1.75, -0.02, { part: head, rz: 0.6, glow: true });
+    b.arms(0xf3d9e2, 0.24, 1.2, 0.46, 0.05);
+    b.cyl(0.055, 0.055, 0.24, 0x6b3f22, 0.25, 0.76, 0.14, { part: armR, piv: [0.24, 1.2, 0] });
+    b.cyl(0.16, 0.16, 0.09, 0xa02f3a, 0.25, 0.62, 0.14, { part: armR, piv: [0.24, 1.2, 0] });
+    b.cyl(0.15, 0.15, 0.02, 0xff6a7a, 0.25, 0.57, 0.14, { part: armR, piv: [0.24, 1.2, 0], glow: true });
+    b.box(0.26, 0.6, 0.02, 0xf2ead6, -0.27, 0.62, 0.17, { part: armL, piv: [-0.24, 1.2, 0], rx: -0.1 });
+    for (let i = 0; i < 4; i++) b.box(0.18, 0.02, 0.01, i % 2 ? 0xc23b4a : 0x5a4a6a, -0.27, 0.8 - i * 0.12, 0.17 + i * 0.012, { part: armL, piv: [-0.24, 1.2, 0] });
+    for (let i = 0; i < 3; i++) b.box(0.13, 0.17, 0.015, 0xf2ead6, Math.sin(i * 2.1) * 0.62, 1 + i * 0.16, Math.cos(i * 2.1) * 0.62, { part: spin, piv: [0, 0, 0], rz: i });
+    b.cyl(0.25, 0.26, 0.07, 0xffffff, 0, 0.82, 0, { team: true });
+  },
   tolik(b) {
     b.cyl(0.62, 0.7, 1.2, 0x5a3a2a, 0, 0.6, -0.3, { seg: 8 });
     b.cyl(0.16, 0.16, 1.5, 0x6a5a50, 0.35, 1.5, -0.4, { seg: 6 });
@@ -448,6 +487,27 @@ const M: Record<string, Make> = {
     b.box(0.66, 0.12, 0.6, 0xffffff, 0, 0.94, -0.05, { team: true });
     b.box(0.5, 0.1, 0.12, 0xffd23f, 0, 0.72, 0.56);
   },
+  pompo(b) {
+    const y = man(b, { skin: 0xe8b48c, coat: 0x24202e, h: 1.12, w: 1.45, smile: false });
+    b.ball(0.36, 0xf2ead6, 0, 0.68, 0.12, { s: [0.85, 0.95, 0.8] });
+    b.cyl(0.41, 0.42, 0.09, 0xffffff, 0, 0.56, 0, { team: true });
+    for (const s of [-1, 1]) {
+      b.cone(0.11, 0.55, 0x24202e, s * 0.16, 0.34, -0.36, { rx: 3.5 });
+      b.cone(0.06, 0.3, 0x2b1a12, s * 0.17, y - 0.055, 0.19, { rz: -s * 1.25, part: head, seg: 5 });
+      b.box(0.12, 0.07, 0.05, 0xc23b4a, s * 0.07, y - 0.2, 0.25, { rz: s * 0.3 });
+    }
+    b.cyl(0.21, 0.21, 0.36, 0x24202e, 0, y + 0.33, 0, { part: head });
+    b.cyl(0.34, 0.34, 0.04, 0x24202e, 0, y + 0.16, 0, { part: head });
+    b.cyl(0.215, 0.215, 0.07, 0xc23b4a, 0, y + 0.21, 0, { part: head });
+    for (let i = 0; i < 5; i++) {
+      const x = -0.24 + i * 0.12;
+      b.box(0.022, 0.2, 0.02, 0xd9dde2, x, 0.93 - Math.abs(i - 2) * 0.02, 0.36, { rx: -0.25 });
+      b.ball(0.045, 0xe8ecf2, x, 1.04 - Math.abs(i - 2) * 0.02, 0.33, { s: [1, 1.4, 0.5], seg: 6 });
+    }
+    b.box(0.05, 0.9, 0.05, 0xb9c0ca, 0.5, 0.66, 0.2, { part: armR, piv: [0.42, 0.93, 0], rx: 0.25 });
+    b.ball(0.2, 0xe0e4ea, 0.5, 1.2, 0.36, { part: armR, piv: [0.42, 0.93, 0], s: [1, 1.25, 0.5] });
+    b.ball(0.14, 0x9aa4b2, 0.5, 1.2, 0.41, { part: armR, piv: [0.42, 0.93, 0], s: [1, 1.25, 0.4] });
+  },
   shpreh(b) {
     const y = man(b, { skin: 0xead0b0, coat: 0xb02a2a, h: 1.2, w: 0.9, smile: false });
     b.cone(0.16, 0.42, 0xf0c14a, 0.36, 0.72, 0.36, { rx: -1.9, part: armR, piv: [0.26, 0.96, 0] });
@@ -491,6 +551,27 @@ const M: Record<string, Make> = {
     b.eyes(0.14, 0.56, 0.32, 0.09, { part: float });
     for (let i = 0; i < 5; i++) b.cone(0.07, 0.22, 0xffd23f, Math.sin(i * 1.257) * 0.2, 0.92, Math.cos(i * 1.257) * 0.2, { part: float, seg: 4 });
     b.cyl(0.24, 0.24, 0.09, 0xffffff, 0, 0.82, 0, { part: float, team: true });
+  },
+  liki(b) {
+    b.legs(0x2a2436, 0.17, 0.34, 0.1);
+    b.cyl(0.26, 0.44, 0.86, 0x4a4168, 0, 0.76, 0, { seg: 10 });
+    b.cyl(0.4, 0.42, 0.09, 0xffffff, 0, 0.5, 0, { team: true });
+    b.cone(0.42, 0.3, 0x2f2946, 0, 1.12, 0, { seg: 10 });
+    [0xe0b48f, 0x7fbf6a, 0xb5713a, 0xead0b0].forEach((c, i) => {
+      const a = (i * Math.PI) / 2;
+      const h = 1.44 + (i % 2) * 0.12;
+      b.ball(0.21, c, Math.sin(a) * 0.2, h, Math.cos(a) * 0.2, { part: head });
+      for (const s of [-0.22, 0.22]) b.ball(0.038, 0x15121c, Math.sin(a + s) * 0.395, h + 0.04, Math.cos(a + s) * 0.395, { part: head, seg: 5 });
+      b.ball(0.034, c, Math.sin(a) * 0.415, h - 0.02, Math.cos(a) * 0.415, { part: head, seg: 5 });
+      b.box(0.11, 0.025, 0.03, 0x40202a, Math.sin(a) * 0.39, h - 0.095, Math.cos(a) * 0.39, { part: head, ry: a, rz: i === 2 ? 0.3 : 0 });
+    });
+    b.cone(0.13, 0.3, 0xc77dff, 0, 1.84, 0, { part: head, seg: 6, glow: true });
+    b.arms(0x4a4168, 0.38, 1.08, 0.6, 0.085, 0xe0b48f);
+    b.box(0.06, 1.35, 0.06, 0x6b4a2a, 0.42, 0.68, 0.2, { part: armR, piv: [0.38, 1.08, 0] });
+    b.box(0.34, 0.24, 0.05, 0xc23b4a, 0.42, 1.36, 0.2, { part: armR, piv: [0.38, 1.08, 0] });
+    b.box(0.22, 0.05, 0.02, 0xffffff, 0.42, 1.36, 0.235, { part: armR, piv: [0.38, 1.08, 0] });
+    b.cyl(0.1, 0.1, 0.02, 0xd9a441, -0.42, 0.5, 0.14, { part: armL, piv: [-0.38, 1.08, 0], rx: 1.57, seg: 10 });
+    for (let i = -1; i <= 1; i++) b.box(0.03, 0.16, 0.02, 0xd9a441, -0.42 + i * 0.06, 0.38, 0.14, { part: armL, piv: [-0.38, 1.08, 0], rz: i * 0.3 });
   },
   poslush(b) {
     const y = man(b, { skin: 0xf0d4bc, coat: 0x8a78b0 });

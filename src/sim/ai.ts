@@ -1,4 +1,5 @@
-import { ABILITIES } from '../data/abilities';
+import { ABILITIES, BUFFS } from '../data/abilities';
+import { best } from '../data/counters';
 import { FACTIONS } from '../data/factions';
 import { def } from '../data/units';
 import type { Entity } from './entity';
@@ -15,6 +16,12 @@ export interface AiOpts {
   wave?: number;
 }
 
+const cursed = (e: Entity): boolean =>
+  e.buffs.some((b) => {
+    const d = BUFFS[b.id];
+    return !d.good && (d.stun || d.mute || d.root || d.disarm || d.panic || d.dry);
+  });
+
 export class Ai {
   private mode: 'gather' | 'attack' = 'gather';
   private wave: number;
@@ -22,6 +29,7 @@ export class Ai {
   private attackAt: number;
   private readonly level: number;
   peaceful: boolean;
+  private pool: string[] = [];
 
   constructor(private readonly w: World, readonly pid: number, o: AiOpts = {}) {
     w.players[pid].manual = false;
@@ -148,7 +156,17 @@ export class Ai {
     const altar = buildings.find((b) => b.def.id === f.altar && b.built >= 1);
     if (altar && !altar.queue.length) {
       const heroes = army.filter((e) => e.def.hero && !e.expire).length;
-      for (const id of f.heroes) {
+      if (w.rules.skirmish && !this.pool.length) {
+        this.pool = [...f.heroes];
+        for (let i = this.pool.length - 1; i > 0; i--) {
+          const j = Math.floor(w.rng.range(0, i + 1));
+          [this.pool[i], this.pool[j]] = [this.pool[j], this.pool[i]];
+        }
+      }
+      const foes = w.list.filter((e) => !e.dead && e.def.hero && !e.expire && w.hostile(this.pid, e.owner) && e.owner !== 2).map((e) => e.def.id);
+      const line = w.rules.skirmish ? best(this.pool, foes) : f.heroes;
+      const fallen = line.filter((id) => w.heroState(this.pid, id) === 'fallen');
+      for (const id of [...fallen, ...line.filter((q) => !fallen.includes(q))]) {
         const s = w.heroState(this.pid, id);
         if (s === 'alive') continue;
         if (s === 'fallen' || heroes === 0 || army.length > 6 + heroes * 4) {
@@ -249,11 +267,15 @@ export class Ai {
       if (!r || !a.ai || (h.cds[id] ?? 0) > 0 || h.mana < val(a.mana, r)) continue;
       const foe = foes[0];
       let done: string | null = 'x';
-      if (a.ai === 'heal') {
+      const lift = w.rules.skirmish ? w.tuned(h, a).effects : [];
+      const saved = lift.some((f) => f.do === 'purge' && f.side === 'ally') ? pals.find((e) => (e !== h || a.target !== 'ally' || !a.price) && !e.def.worker && cursed(e)) : undefined;
+      if (saved) done = w.useAbility(h, id, saved.x, saved.y, a.target === 'ally' ? saved.id : 0);
+      else if (a.ai === 'heal') {
         const hurt = pals.find((e) => e.hp < e.maxHp * 0.6);
         if (hurt) done = w.useAbility(h, id, hurt.x, hurt.y, 0);
       } else if (a.ai === 'nuke') {
-        const t = foes.find((e) => e.def.hero) ?? foe;
+        const pick = lift.some((f) => f.do === 'dismiss' || f.do === 'steal' || f.do === 'purge') ? foes.find((e) => e.buffs.some((b) => BUFFS[b.id].good && b.until - w.tick > 40)) ?? foes.find((e) => e.expire) : undefined;
+        const t = pick ?? foes.find((e) => e.def.hero && !e.expire) ?? foes.find((e) => e.def.hero) ?? foe;
         done = w.useAbility(h, id, t.x, t.y, t.id);
       } else if (a.ai === 'area') {
         if (foes.length >= 2) done = w.useAbility(h, id, foe.x, foe.y, 0);
