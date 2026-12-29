@@ -19,17 +19,17 @@ export interface Save {
   fx: number;
   music: number;
   edge: boolean;
-  res: number;
+  gfx: number;
   keys: Record<string, string>;
 }
 
 const KEY = 'kurolesye.v1';
-const fresh = (): Save => ({ v: 1, unlocked: 1, back: 1, letters: [], draft: 1, cakes: [], last: [], son: false, flags: {}, spoons: [], endings: [], club: false, seen: [], rec: {}, diff: 1, fx: 0.7, music: 0.45, edge: true, res: 2, keys: {} });
+const fresh = (): Save => ({ v: 1, unlocked: 1, back: 1, letters: [], draft: 1, cakes: [], last: [], son: false, flags: {}, spoons: [], endings: [], club: false, seen: [], rec: {}, diff: 1, fx: 0.7, music: 0.45, edge: true, gfx: 0, keys: {} });
 
 export const loadSave = (): Save => {
   try {
-    const s = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<Save> | null;
-    if (s && s.v === 1) return { ...fresh(), ...s };
+    const s = JSON.parse(localStorage.getItem(KEY) ?? 'null') as (Partial<Save> & { res?: number }) | null;
+    if (s && s.v === 1) return { ...fresh(), gfx: s.res === 3 ? 4 : 0, ...s };
   } catch {
     return fresh();
   }
@@ -46,7 +46,7 @@ export const store = (s: Save): void => {
 
 export const past = (s: Save, n: number): boolean => s.unlocked > n || (n === 10 && s.endings.length > 0);
 
-export const wipe = (s: Save): Save => ({ ...fresh(), fx: s.fx, music: s.music, edge: s.edge, res: s.res, diff: s.diff, keys: s.keys });
+export const wipe = (s: Save): Save => ({ ...fresh(), fx: s.fx, music: s.music, edge: s.edge, gfx: s.gfx, diff: s.diff, keys: s.keys });
 
 export const record = (s: Save, id: string, t: number, d: number): { best: number; prev: number | null } => {
   const was = s.rec[id];

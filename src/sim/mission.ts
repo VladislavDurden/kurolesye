@@ -1,6 +1,6 @@
 import type { Painter } from './painter';
 import type { Entity } from './entity';
-import { BANTER, KAZIMIR } from '../data/banter';
+import { BANTER, DUSK, KAZIMIR } from '../data/banter';
 import { CALM, HUMAN } from './types';
 import type { SideId } from './types';
 import { LEVELS, World } from './world';
@@ -43,6 +43,7 @@ export interface MissionDef {
   sides: [SideId, SideId];
   ally?: SideId;
   side?: { goal: string; gift: string };
+  sky?: { at?: number; night?: boolean; day?: number; dark?: number };
   map(): Painter;
   setup(m: Mission): void;
   triggers: [id: string, when: (m: Mission) => boolean, run: (m: Mission) => void][];
@@ -69,17 +70,26 @@ export class Mission {
   private kept: string[] | null = [];
   private chatAt = 25;
   private quietAt = 0;
+  private wasNight: boolean | null = null;
   private spoonEnt: Entity | null = null;
 
   constructor(readonly def: MissionDef, flags: Flags = {}, readonly spoons = 0, diff = 1) {
     const p = def.map();
     this.flags = { ...flags };
-    this.w = new World({ w: p.w, h: p.h, terrain: p.t, seed: def.n * 97 + 13, sides: def.sides, ally: def.ally });
+    this.w = new World({ w: p.w, h: p.h, terrain: p.t, lvl: p.l, seed: def.n * 97 + 13, sides: def.sides, ally: def.ally });
     this.w.diff = diff;
     this.w.scenario = this;
     for (const pl of this.w.players) {
       pl.kuk = 0;
-      pl.pyl = 0;
+      pl.les = 0;
+      pl.eda = 0;
+    }
+    if (def.sky) {
+      this.w.rules.cycle = true;
+      this.w.rules.dayLen = def.sky.day ?? 150;
+      this.w.rules.nightLen = def.sky.dark ?? 90;
+      this.w.night = !!def.sky.night;
+      this.w.dayT = def.sky.at ?? 0;
     }
     def.setup(this);
     if (def.side) this.goal('side', def.side.goal, true);
@@ -109,7 +119,21 @@ export class Mission {
     }
     if (this.w.over) return;
     this.spoonCheck();
+    if (this.def.sky) this.duskCheck();
     this.chatter();
+  }
+
+  private duskCheck(): void {
+    const { night } = this.w;
+    if (this.wasNight === null) this.wasNight = night;
+    if (night === this.wasNight) return;
+    this.wasNight = night;
+    const key = night ? 'dusk' : 'dawnsay';
+    if (this.vars[key]) return;
+    this.vars[key] = 1;
+    const l = DUSK[this.def.front ? 2 : this.def.draft ? 3 : 1][night ? 0 : 1];
+    const line = l[this.def.n % l.length];
+    this.after(1.5, () => this.say(this.def.front ? 'tihon' : this.def.draft ? 'diktor' : 'artem', line));
   }
 
   hideSpoon(): void {

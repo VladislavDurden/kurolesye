@@ -12,7 +12,7 @@ export const FACTIONS: Readonly<Record<SideId, FactionDef>> = {
   },
   circus: {
     id: 'circus', name: 'Цирк и караваны', desc: 'Здания на колёсах, доход от караванов.', color: 0xd83a7c, hall: 'shapito', worker: 'nosil', feeder: 'bufet', altar: 'tumba', heroes: ['fantas', 'edgar', 'joe'],
-    caravan: { period: 100, unit: 'furgon', kuk: 70, pyl: 30 },
+    caravan: { period: 100, unit: 'furgon', kuk: 70, eda: 15, les: 15 },
     ai: { build: [['tumba', 1], ['manezh', 1], ['bufet', 1], ['volier', 1], ['pushka', 2], ['manezh', 2], ['pushka', 3]], army: [['jongl', 5], ['korova', 3], ['shpreh', 1], ['feodal', 2]] },
   },
   witch: {

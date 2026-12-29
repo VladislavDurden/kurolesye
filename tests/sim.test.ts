@@ -54,6 +54,71 @@ describe('экономика', () => {
     expect(w.players[HUMAN].cap).toBe(18);
   });
 
+  it('рабочий рубит дерево: клетка открывается, дерево приходит на склад', () => {
+    const w = flat();
+    w.spawn('pen', HUMAN, 20, 20);
+    w.grid.set(25, 20, T.tree);
+    w.grid.wood[20 * 40 + 25] = 30;
+    const a = w.spawn('gribnik', HUMAN, 23, 23);
+    expect(w.grid.walk(25.5, 20.5)).toBe(false);
+    expect(w.smart(HUMAN, [a.id], 25.5, 20.5, 0)).toBe('gather');
+    const les = w.players[HUMAN].les;
+    run(w, 60);
+    expect(w.players[HUMAN].les).toBe(les + 30);
+    expect(w.grid.walk(25.5, 20.5)).toBe(true);
+    expect(w.felled).toBe(1);
+  });
+
+  it('зверь убегает и оставляет узелок, рабочий несёт еду на кухню', () => {
+    const w = flat();
+    w.spawn('pen', HUMAN, 20, 20);
+    w.spawn('kuhnya', HUMAN, 28, 28);
+    const o = w.spawn('ovca', CALM, 31, 31);
+    const a = w.spawn('gribnik', HUMAN, 29, 31);
+    w.give(a, { t: 'hunt', id: o.id });
+    const eda = w.players[HUMAN].eda;
+    run(w, 25);
+    expect(o.dead).toBe(true);
+    run(w, 90);
+    expect(w.players[HUMAN].eda).toBe(eda + 90);
+  });
+
+  it('боец съедает узелок и лечится', () => {
+    const w = flat();
+    const n = w.spawn('uzelok', CALM, 12, 12);
+    const p = w.spawn('klerk', HUMAN, 10, 10);
+    p.hp = 20;
+    expect(w.smart(HUMAN, [p.id], 12, 12, n.id)).toBe('use');
+    run(w, 5);
+    expect(n.dead).toBe(true);
+    expect(p.hp).toBeGreaterThan(80);
+  });
+
+  it('стадо возвращается, пока цело место', () => {
+    const w = flat();
+    w.herd('zayac', 20, 20, 2);
+    w.vanish(w.first(CALM, 'zayac')!);
+    run(w, 60);
+    expect(w.mine(CALM, 'zayac').length).toBe(2);
+  });
+
+  it('деревья и обрывы закрывают обзор, с горы видно вниз', () => {
+    const w = new World({ w: 40, h: 40, sides: ['grove', 'city'], seed: 3 });
+    for (let y = 0; y < 40; y++) for (let x = 20; x < 23; x++) w.grid.set(x, y, T.tree);
+    w.spawn('klerk', HUMAN, 17, 20);
+    run(w, 1);
+    expect(w.fog.get(18, 20)).toBe(2);
+    expect(w.fog.get(24, 20)).toBe(0);
+    const v = new World({ w: 40, h: 40, sides: ['grove', 'city'], seed: 3 });
+    for (let y = 0; y < 40; y++) for (let x = 20; x < 40; x++) v.grid.lvl[y * 40 + x] = 8;
+    v.spawn('klerk', HUMAN, 17, 20);
+    run(v, 1);
+    expect(v.fog.get(22, 20)).toBe(0);
+    v.spawn('klerk', HUMAN, 23, 20);
+    run(v, 1);
+    expect(v.fog.get(18, 20)).toBe(2);
+  });
+
   it('пара пацаноидов нанимается вместе, поодиночке слабее', () => {
     const w = flat();
     w.spawn('pen', HUMAN, 20, 20);
@@ -233,7 +298,7 @@ describe('компьютер против компьютера, 10 минут', 
         w.events.length = 0;
       }
       const ms = (performance.now() - t0) / w.tick;
-      const s = w.players.slice(0, 2).map((p) => `${p.side}: нанято ${p.stats.trained}, построено ${p.stats.built}, потеряно ${p.stats.lost}, еда ${p.food}/${p.cap}, кукичи ${Math.round(p.kuk)}, пыльца ${Math.round(p.pyl)}`);
+      const s = w.players.slice(0, 2).map((p) => `${p.side}: нанято ${p.stats.trained}, построено ${p.stats.built}, потеряно ${p.stats.lost}, еда ${p.food}/${p.cap}, кукичи ${Math.round(p.kuk)}, пыльца ${Math.round(p.les)}`);
       console.log(`${a}/${b}`, w.over ?? 'ничья', `${Math.round(w.tick / 20)}с`, `${ms.toFixed(2)} мс/шаг`, s.join(' | '));
       for (const p of w.players.slice(0, 2)) expect(p.stats.trained).toBeGreaterThan(15);
       expect(fights).toBeGreaterThan(100);

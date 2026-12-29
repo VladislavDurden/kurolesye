@@ -32,9 +32,27 @@ export const after = (d: MissionDef): MissionDef | undefined => (d.front ? BACK 
 
 export const skirmish = (a: SideId, b: SideId, diff: number, seed = 5, bots = false, net = false): { w: World; start: { x: number; y: number } } => {
   const p = new Painter(84, 84, T.grass, seed * 31 + 7);
-  p.border(3, T.tree).scatter(T.tree, 52, 1, 2.7, [[14, 14, 13], [26, 46, 5], [42, 42, 6]]).scatter(T.rock, 12, 0.8, 1.6, [[14, 14, 13], [42, 42, 6]]);
-  p.disc(14, 14, 11, T.grass).road([[14, 14], [28, 28], [42, 42]], 1.5, T.path, [T.grass, T.tree, T.rock]).disc(54, 24, 3, T.water, 0.6).disc(20, 40, 4.5, T.grass).disc(50, 8, 4, T.grass).mirror();
-  const w = new World({ w: 84, h: 84, terrain: p.t, seed, sides: [a, b], fog: !bots });
+  type Line = [number, number][];
+  const both = (l: Line, f: (l: Line) => void): void => {
+    f(l);
+    f(l.map(([x, y]) => [84 - x, 84 - y]));
+  };
+  const ground: number[] = [T.grass, T.tree, T.rock];
+  p.border(3, T.tree).scatter(T.tree, 30, 1, 2.3, [[14, 14, 15], [70, 70, 15], [42, 42, 11]]);
+  for (const [l, r] of [[[[3, 32], [12, 34]], 2.2], [[[32, 3], [35, 13]], 2.2], [[[9, 50], [24, 52]], 2.4], [[[58, 6], [61, 18]], 2.4], [[[27, 36], [30, 40]], 1.6], [[[62, 28], [72, 30]], 2]] as [Line, number][]) both(l, (q) => p.grove(q, r));
+  for (const l of [[[43, 16], [47, 24]], [[8, 42], [11, 45]], [[31, 45], [27, 50]]] as Line[]) both(l, (q) => p.ridge(q, 1.1));
+  for (const [x, y, r] of [[20, 41, 5.4], [50, 8, 5]]) both([[x, y]], ([[cx, cy]]) => p.disc(cx, cy, r, T.grass, 0.6, ground));
+  both([[54, 24]], ([[x, y]]) => p.disc(x, y, 3, T.water, 0.6));
+  both([[38, 6.5]], ([[x, y]]) => p.pocket(x, y, 1.9));
+  both([[27, 27], [36, 36]], (l) => p.road(l, 1.9, T.path, ground));
+  both([[27, 29], [22, 36], [20, 41]], (l) => p.road(l, 1.7, T.path, ground));
+  both([[29, 27], [39, 17], [48, 10]], (l) => p.road(l, 1.7, T.path, ground));
+  both([[24, 42], [34, 45], [42, 50]], (l) => p.road(l, 1.5, T.grass, ground));
+  p.hill([[14, 14, 15.5], [5, 5, 14]], [[[22.5, 22.5], [28, 28], 2.8]]);
+  p.hill([[70, 70, 15.5], [79, 79, 14]], [[[61.5, 61.5], [56, 56], 2.8]]);
+  p.hill([[42, 42, 7]], [[[38.5, 38.5], [34, 34], 2.2], [[45.5, 45.5], [50, 50], 2.2]]);
+  p.mirror();
+  const w = new World({ w: 84, h: 84, terrain: p.t, lvl: p.l, seed, sides: [a, b], fog: !bots });
   w.diff = net ? 1 : diff;
   w.rules.cycle = true;
   w.rules.ono = true;
@@ -48,6 +66,10 @@ export const skirmish = (a: SideId, b: SideId, diff: number, seed = 5, bots = fa
     at('polyana', CALM, 7, 18);
     at('yablonya', CALM, 20, 41);
     at('polyana', CALM, 50, 8);
+    at('yablonya', CALM, 38, 6.5);
+    w.herd('ovca', ...f(22, 7), 3);
+    w.herd('zayac', ...f(7, 24), 2);
+    w.herd('kaban', ...f(26, 33), 1);
     for (let i = 0; i < 5; i++) {
       const e = at(fd.worker, owner, 11 + i, 17.5);
       w.autoGather(e);

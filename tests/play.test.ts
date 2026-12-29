@@ -479,7 +479,7 @@ describe('между записями', () => {
 });
 
 describe('рекорды', () => {
-  const save = (): Save => ({ v: 1, unlocked: 1, back: 1, letters: [], draft: 1, cakes: [], last: [], son: false, flags: {}, spoons: [], endings: [], club: false, seen: [], rec: {}, diff: 1, fx: 1, music: 1, edge: true, res: 2, keys: {} });
+  const save = (): Save => ({ v: 1, unlocked: 1, back: 1, letters: [], draft: 1, cakes: [], last: [], son: false, flags: {}, spoons: [], endings: [], club: false, seen: [], rec: {}, diff: 1, fx: 1, music: 1, edge: true, gfx: 0, keys: {} });
 
   it('лучшее время и высшая сложность запоминаются отдельно', () => {
     const s = save();
@@ -568,7 +568,7 @@ describe('персонажи', () => {
   });
 
   it('действующие лица открываются по ходу летописи', () => {
-    const base: Save = { v: 1, unlocked: 1, back: 1, letters: [], draft: 1, cakes: [], last: [], son: false, flags: {}, spoons: [], endings: [], club: false, seen: [], rec: {}, diff: 1, fx: 1, music: 1, edge: true, res: 2, keys: {} };
+    const base: Save = { v: 1, unlocked: 1, back: 1, letters: [], draft: 1, cakes: [], last: [], son: false, flags: {}, spoons: [], endings: [], club: false, seen: [], rec: {}, diff: 1, fx: 1, music: 1, edge: true, gfx: 0, keys: {} };
     expect(CAST.filter((p) => p.met(base)).map((p) => p.id)).toEqual(['akaky', 'artem']);
     const full: Save = { ...base, unlocked: 11, back: 4, draft: 15, flags: { ...PRE, ...GIFTS }, spoons: MISSIONS.map((d) => d.id), endings: ['pair'], club: true };
     expect(CAST.filter((p) => p.met(full)).length).toBe(CAST.length);

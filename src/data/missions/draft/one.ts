@@ -10,7 +10,7 @@ const SNORT = 5;
 const EXITS: [number, number][] = [[53, 8], [54, 24], [28, 44]];
 
 export const p1: MissionDef = {
-  id: 'p1', n: 41, draft: true, title: 'Огузок на завтрак', place: 'Плоскость, огород Бабы Жули', theme: 'forest', sides: ['dairy', 'wild'],
+  id: 'p1', n: 41, draft: true, title: 'Огузок на завтрак', place: 'Плоскость, огород Бабы Жули', theme: 'forest', sides: ['dairy', 'wild'], sky: { at: 0, day: 200, dark: 80 },
   brief: [
     'Черновик. Никому не показывать, особенно мне. Начинаю с утра, потому что утром ещё ничего не случилось.',
     'Толстомясочка проснулась на печке у Бабы Жули. В огороде морковные пятки, вокруг огорода те, кто любит чужие морковные пятки. Толстомясочка их не бьёт. Она [клякса], и они уходят сами.',
@@ -21,7 +21,7 @@ export const p1: MissionDef = {
   side: { goal: 'Сохраните хотя бы четыре грядки', gift: 'Баба Жуля возьмёт с собой в яму полный котёл гычи' },
   map() {
     const p = new Painter(58, 50, T.grass, 411);
-    p.border(3, T.tree).scatter(T.tree, 26, 1, 2.2, [[26, 19, 15], [15, 14, 7], [46, 40, 6]]);
+    p.border(3, T.tree).scatter(T.tree, 20, 1, 2.2, [[26, 19, 15], [15, 14, 7], [46, 40, 6]]).ridge([[43, 17], [50, 17.5]], 1.2).ridge([[34, 36], [36, 43]], 1.2).grove([[20, 42], [21, 46]], 1.6);
     p.road([[16, 18], [30, 20], [40, 30], [46, 40]], 1.6, T.path, [T.grass, T.tree]).road([[30, 20], [54, 24]], 1.3, T.path, [T.grass, T.tree]).road([[31, 16], [53, 8]], 1.2, T.path, [T.grass, T.tree]).road([[28, 26], [28, 45]], 1.2, T.path, [T.grass, T.tree]);
     p.disc(12, 34, 4, T.water).disc(17, 36, 2, T.dew).disc(11, 41, 2.4, T.grass, 0.4).road([[11, 41], [24, 34], [28, 26]], 1.4, T.grass, [T.tree]);
     return p;
@@ -311,7 +311,7 @@ const LAMPS: [number, number][] = [[23.5, 24.5], [40.5, 24.5], [23.5, 41.5], [40
 const DARK: [number, number][] = [[32, 5], [59, 34], [6, 40]];
 
 export const p3: MissionDef = {
-  id: 'p3', n: 43, draft: true, title: 'Яма Деда Чени', place: 'Плоскость, где-то в тумане', theme: 'mist', sides: ['dairy', 'wild'],
+  id: 'p3', n: 43, draft: true, title: 'Яма Деда Чени', place: 'Плоскость, где-то в тумане', theme: 'mist', sides: ['dairy', 'wild'], sky: { at: 70, dark: 80 },
   brief: [
     'Страница про яму. Дед Ченя копал её всю жизнь, и все спрашивали зачем. Теперь все сидят внутри и больше не спрашивают.',
     'Кто заблудился в тумане, того находит Едкий Евлампий и говорит ему одно слово. Обычно этого хватает. Человек садится, соглашается и [клякса].',
@@ -322,7 +322,7 @@ export const p3: MissionDef = {
   side: { goal: 'К утру у ямы должны гореть хотя бы четыре фонаря. Погасшие можно ставить заново', gift: 'Дед Ченя соберёт в дорогу три фонаря и сто кукичей' },
   map() {
     const p = new Painter(64, 66, T.grass, 431);
-    p.border(3, T.tree).scatter(T.tree, 40, 1, 2.3, [[32, 33, 15]]).scatter(T.rock, 8, 0.8, 1.4, [[32, 33, 14]]);
+    p.border(3, T.tree).scatter(T.tree, 26, 1, 2.2, [[32, 33, 15]]).grove([[14, 22], [20, 26]], 1.8).grove([[44, 44], [48, 40]], 1.8).ridge([[42, 17], [50, 14]], 1.3).ridge([[16, 46], [24, 52]], 1.3);
     for (const [x, y] of DARK) p.road([[32, 33], [x, y]], 1.7, T.path, [T.grass, T.tree, T.rock]);
     p.disc(50, 52, 4, T.water).disc(14, 14, 3.4, T.mud).disc(46, 50, 2, T.dew);
     return p;
@@ -333,7 +333,8 @@ export const p3: MissionDef = {
     w.rules.mist = 0.55;
     m.begin(32, 35);
     w.players[HUMAN].kuk = 160;
-    w.players[HUMAN].pyl = 50;
+    w.players[HUMAN].eda = 50;
+    w.players[HUMAN].les = 50;
     m.add('yama', HUMAN, 32.5, 32.5);
     for (const [x, y] of LAMPS) m.add('lampa', HUMAN, x, y, { tag: 'lamp' });
     const t = m.add('myasochka', HUMAN, 32, 36);
@@ -416,7 +417,7 @@ export const p3: MissionDef = {
       ];
       packs[k - 1].forEach((ids, i) => wave(m, [...ids, ...many(i || k > 5 ? 0 : Math.min(1, d), 'zhvach')], FOE, DARK[(k + i) % 3], [32, 34]));
       w.players[HUMAN].kuk += 45;
-      w.players[HUMAN].pyl += 15;
+      w.players[HUMAN].les += 15;
       m.goal('hold', `Защитите яму: ночь, волна ${k} из 6`);
       const chat: Record<number, [string, string][]> = {
         1: [['diktor', 'Из тумана вышли жвачники. Они жевали темноту и были ею недовольны.']],
@@ -443,7 +444,7 @@ const ROAD: [number, number][] = [[18, 24], [27, 22], [36, 25], [46, 22], [56, 2
 const NESTS: [number, number, number][] = [[31, 20, 3], [41, 27, 3], [52, 21, 4], [61, 27, 4], [72, 21, 5]];
 
 export const p4: MissionDef = {
-  id: 'p4', n: 44, draft: true, title: 'Багетный сквер', place: 'Багетный сквер, половина первого', theme: 'bread', sides: ['dairy', 'wild'],
+  id: 'p4', n: 44, draft: true, title: 'Багетный сквер', place: 'Багетный сквер, половина первого', theme: 'bread', sides: ['dairy', 'wild'], sky: { at: 70, day: 190, dark: 80 },
   brief: [
     'Страница свежая, ещё хрустит. В Багетном сквере багеты растут как деревья, и никто не знает, кто их поливает.',
     'Там мы встретили Принцессу Пармезанну. Она ехала на бал в сырной карете, с пажами и с Валентином Четвёртым. Валентин раньше был пушистый, но [клякса].',
@@ -454,7 +455,7 @@ export const p4: MissionDef = {
   side: { goal: 'Переведите Петьку через дорогу. Сам он не может', gift: 'Петька принесёт на стройку два воза багетов' },
   map() {
     const p = new Painter(92, 48, T.grass, 441);
-    p.border(3, T.tree).scatter(T.tree, 60, 1, 2.2, [[12, 24, 6], [18, 24, 6]]);
+    p.border(3, T.tree).scatter(T.tree, 40, 1, 2.2, [[12, 24, 6], [18, 24, 6]]).ridge([[22, 13], [34, 11]], 1.4).ridge([[38, 34], [46, 35]], 1.3).ridge([[55, 35], [63, 34]], 1.3).ridge([[60, 13], [72, 12]], 1.4);
     p.road(ROAD, 2.4, T.path, [T.grass, T.tree]).road([[6, 24], [18, 24]], 2.2, T.path, [T.grass, T.tree]);
     for (const [x, y] of [[36, 21], [47, 26], [57, 22], [67, 27], [77, 21]]) p.disc(x, y, 2.4, T.mud, 0.5, [T.grass, T.tree, T.path]);
     p.road([[50, 8], [50, 40]], 1.6, T.grass, [T.tree]).disc(50, 9, 3, T.grass).disc(50, 40, 3, T.grass).disc(28, 38, 4, T.water).disc(74, 38, 3.4, T.dew).road([[74, 38], [70, 25]], 1.2, T.grass, [T.tree]);

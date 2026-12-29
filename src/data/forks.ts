@@ -16,9 +16,16 @@ export const GROWTH: Record<string, Grow> = {
 };
 
 export const DUEL_UNITS: Record<string, { hp?: number; cost?: Cost }> = {
-  jongl: { hp: 185, cost: { kuk: 85, pyl: 20 } },
-  korova: { hp: 455, cost: { kuk: 140, pyl: 35 } },
-  feodal: { hp: 30 },
+  jongl: { hp: 184, cost: { kuk: 88, eda: 22 } },
+  korova: { hp: 440, cost: { kuk: 145, eda: 45 } },
+  feodal: { hp: 28 },
+  patsanoid: { hp: 224, cost: { kuk: 125 } },
+  klerk: { hp: 206, cost: { kuk: 80 } },
+  bankir: { hp: 162, cost: { kuk: 94, eda: 40 } },
+  bitub: { hp: 590 },
+  vedma: { hp: 230, cost: { kuk: 80, eda: 25 } },
+  luzha: { hp: 268, cost: { kuk: 90, eda: 10 } },
+  shchekun: { hp: 310, cost: { kuk: 90, eda: 45 } },
 };
 
 export const DUEL: Record<string, Tune> = {

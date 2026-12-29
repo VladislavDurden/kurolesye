@@ -134,7 +134,7 @@ export class Menu {
     const s = this.g.save;
     return `<div class="opts"><label for="od">Сложность</label><select id="od">${LEVEL.map((l, i) => `<option value="${i}" ${i === s.diff ? 'selected' : ''}>${l}</option>`).join('')}</select>
     <label for="of">Звуки</label><input id="of" type="range" min="0" max="100" value="${Math.round(s.fx * 100)}"><label for="om">Музыка</label><input id="om" type="range" min="0" max="100" value="${Math.round(s.music * 100)}">
-    <label for="or">Картинка</label><select id="or"><option value="3" ${s.res === 3 ? 'selected' : ''}>Старая приставка</option><option value="2" ${s.res === 2 ? 'selected' : ''}>Обычная</option><option value="1" ${s.res === 1 ? 'selected' : ''}>Чёткая</option></select>
+    <label for="or">Картинка</label><select id="or">${['Авто', 'Низкая', 'Средняя', 'Высокая', 'Старая приставка'].map((t, i) => `<option value="${i}" ${s.gfx === i ? 'selected' : ''}>${t}</option>`).join('')}</select>
     <label for="oe">Прокрутка у края</label><input id="oe" type="checkbox" ${s.edge ? 'checked' : ''} style="justify-self:start"></div>`;
   }
 
@@ -159,8 +159,8 @@ export class Menu {
       g.sound.volumes();
     });
     on('or', (e) => {
-      g.save.res = g.view.res = Number(e.value);
-      g.resize();
+      g.save.gfx = Number(e.value);
+      g.view.picture(g.save.gfx);
     });
     on('oe', (e) => (g.save.edge = e.checked));
   }

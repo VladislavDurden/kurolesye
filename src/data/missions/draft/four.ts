@@ -9,7 +9,7 @@ const GATES: [number, number][] = [[84, 36], [70, 8], [70, 64]];
 const SMOKE: [number, number][] = [[74.5, 18.5], [74.5, 54.5]];
 
 export const p13: MissionDef = {
-  id: 'p13', n: 53, draft: true, title: 'Сырная застава', place: 'Перевал у Каменных Террас', theme: 'mist', sides: ['dairy', 'wild'],
+  id: 'p13', n: 53, draft: true, title: 'Сырная застава', place: 'Перевал у Каменных Террас', theme: 'mist', sides: ['dairy', 'wild'], sky: { at: 40, day: 160, dark: 100 },
   brief: [
     'Предпоследняя страница, самая людная. Мы встали на перевале, потому что дальше только Террасы и Евлампий.',
     'Братья сказали, что куб без верёвки не поднять, а верёвку надо сплести. Плетут они втроём и [клякса]. Нам нужно продержаться семь волн.',
@@ -20,7 +20,7 @@ export const p13: MissionDef = {
   side: { goal: 'Изба Бабы Жули должна устоять', gift: 'Баба Жуля и Дед Ченя пойдут на Террасы вместе с вами' },
   map() {
     const p = new Painter(90, 74, T.grass, 531);
-    p.border(3, T.tree).scatter(T.tree, 44, 1, 2.4, [[22, 36, 17], [46, 36, 8], [75, 18, 7], [75, 55, 7]]).scatter(T.rock, 22, 1, 2, [[22, 36, 17], [46, 36, 8], [75, 18, 7], [75, 55, 7]]);
+    p.border(3, T.tree).scatter(T.tree, 44, 1, 2.4, [[22, 36, 17], [46, 36, 8], [75, 18, 7], [75, 55, 7]]).grove([[34, 14], [40, 20]], 2.2).grove([[34, 58], [40, 53]], 2.2).ridge([[56, 29], [68, 28]], 1.4).ridge([[56, 43], [68, 45]], 1.4).pocket(10, 55, 1.7);
     p.road([[24, 36], [46, 36], [86, 36]], 2, T.path, [T.grass, T.tree, T.rock]).road([[46, 36], [60, 22], [72, 18], [70, 6]], 1.8, T.path, [T.grass, T.tree, T.rock]).road([[46, 36], [60, 50], [72, 54], [70, 66]], 1.8, T.path, [T.grass, T.tree, T.rock]);
     p.disc(50, 60, 4, T.water).disc(48, 12, 4, T.mud).disc(34, 60, 3, T.dew);
     return p;
@@ -31,8 +31,13 @@ export const p13: MissionDef = {
     w.rules.mist = 0.45;
     m.begin(24, 37);
     w.players[HUMAN].kuk = 520;
-    w.players[HUMAN].pyl = 260;
+    w.players[HUMAN].eda = 260;
+    w.players[HUMAN].les = 260;
     dairyBase(m, 16, 37, 8);
+    m.add('yablonya', CALM, 10, 55);
+    w.herd('koza', 26, 22, 3);
+    w.herd('ovca', 24, 52, 3);
+    w.herd('kaban', 44, 56, 1);
     m.add('pogreb', HUMAN, 13, 45);
     m.add('pogreb', HUMAN, 19, 45);
     m.add('syrnya', HUMAN, 22.5, 42.5);
@@ -224,7 +229,8 @@ export const p14: MissionDef = {
       m.add('zhulya', HUMAN, 6, 50);
       m.add('chenya', HUMAN, 6, 52);
       w.players[HUMAN].kuk = 200;
-      w.players[HUMAN].pyl = 60;
+      w.players[HUMAN].eda = 60;
+      w.players[HUMAN].les = 60;
     }
     const d = w.diff;
     m.group(['zaplut', 'zaplut', 'yazva', ...many(d, 'zhvach')], FOE, 25, 48);

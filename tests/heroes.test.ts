@@ -105,7 +105,7 @@ describe('герои для боя', () => {
     const w = duel();
     const altar = w.spawn('altar', HUMAN, 20, 24);
     w.players[HUMAN].kuk = 5000;
-    w.players[HUMAN].pyl = 5000;
+    w.players[HUMAN].eda = 5000;
     w.players[HUMAN].cap = 80;
     expect(w.train(altar, 'akaky')).toBeNull();
     expect(w.train(altar, 'pedal')).toMatch(/Сухостой/);
@@ -127,7 +127,7 @@ describe('герои для боя', () => {
     w.learn(h, 'pollen');
     w.learn(h, 'look');
     w.players[HUMAN].kuk = 5000;
-    w.players[HUMAN].pyl = 5000;
+    w.players[HUMAN].eda = 5000;
     const hp = h.maxHp;
     for (const id of ['shlyapa', 'listok', 'svistok', 'korka', 'kolokol', 'meshok']) expect(w.buy(HUMAN, shop, id), id).toBeNull();
     expect(w.buy(HUMAN, shop, 'glaz')).toMatch(/карманы/);

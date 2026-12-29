@@ -181,6 +181,17 @@ export class Sound {
       case 'drop':
         if (this.gate(id, 240)) this.tone(980, 0.035, 0.08, 'triangle');
         return;
+      case 'chop':
+        if (!this.gate(id, 130)) return;
+        this.tone(210 + Math.random() * 50, 0.1, 0.06, 'triangle', undefined, undefined, 0, 0.5);
+        this.hiss(0.12, 0.05, 900, 1.2);
+        return;
+      case 'felled':
+        if (this.gate(id, 200)) this.hiss(0.26, 0.5, 420, 0.7);
+        return;
+      case 'spill':
+        this.tone(520, 0.07, 0.14, 'triangle', undefined, undefined, 0, 1.7);
+        return;
       case 'taken':
         if (this.gate(id, 140)) this.tone(420, 0.07, 1.1, 'sine', undefined, undefined, 0, 2.2);
         return;

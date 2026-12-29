@@ -1,11 +1,15 @@
 import { hypot } from './fmath';
-export const T = { grass: 0, path: 1, water: 2, tree: 3, rock: 4, dew: 5, mud: 6, stone: 7 } as const;
+export const T = { grass: 0, path: 1, water: 2, tree: 3, rock: 4, dew: 5, mud: 6, stone: 7, cliff: 8 } as const;
 
-const BLOCKED = new Set<number>([T.tree, T.rock]);
+const BLOCKED = new Set<number>([T.tree, T.rock, T.cliff]);
+export const WOOD = 30;
+export const HIGH = 8;
 
 export class Grid {
   readonly terrain: Uint8Array;
   readonly solid: Uint8Array;
+  readonly lvl: Uint8Array;
+  readonly wood: Uint8Array;
   private readonly base: Uint8Array;
   swim = false;
   private readonly g: Float32Array;
@@ -16,10 +20,13 @@ export class Grid {
   private gen = 0;
   private heap: number[] = [];
 
-  constructor(readonly w: number, readonly h: number, terrain?: Uint8Array) {
+  constructor(readonly w: number, readonly h: number, terrain?: Uint8Array, lvl?: Uint8Array) {
     const n = w * h;
     this.terrain = terrain ?? new Uint8Array(n);
     this.solid = new Uint8Array(n);
+    this.lvl = lvl ?? new Uint8Array(n);
+    this.wood = new Uint8Array(n);
+    for (let i = 0; i < n; i++) this.wood[i] = this.terrain[i] === T.tree ? WOOD : 0;
     this.g = new Float32Array(n);
     this.f = new Float32Array(n);
     this.from = new Int32Array(n);
@@ -41,6 +48,21 @@ export class Grid {
     const cx = Math.floor(x);
     const cy = Math.floor(y);
     return this.inside(cx, cy) ? this.terrain[cy * this.w + cx] : T.tree;
+  }
+
+  high(x: number, y: number): number {
+    const cx = Math.floor(x);
+    const cy = Math.floor(y);
+    return this.inside(cx, cy) ? this.lvl[cy * this.w + cx] : 0;
+  }
+
+  even(x: number, y: number, size: number): boolean {
+    const x0 = Math.round(x - size / 2);
+    const y0 = Math.round(y - size / 2);
+    const l = this.high(x0, y0);
+    if (l % HIGH) return false;
+    for (let cy = y0; cy < y0 + size; cy++) for (let cx = x0; cx < x0 + size; cx++) if (this.high(cx, cy) !== l) return false;
+    return true;
   }
 
   walk(x: number, y: number): boolean {

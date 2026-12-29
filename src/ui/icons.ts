@@ -134,6 +134,33 @@ const SHAPES: Record<string, Draw> = {
     g.fill();
     g.fillRect(2, 9, 20, 3);
   },
+  log: (g) => {
+    g.save();
+    g.translate(12, 12);
+    g.rotate(-0.5);
+    g.fillRect(-9, -5, 17, 10);
+    g.fillStyle = '#8a5a30';
+    g.fillRect(-6, -2, 9, 1.6);
+    g.fillRect(-3, 2, 8, 1.6);
+    g.fillStyle = '#f0d3a0';
+    disc(g, 8, 0, 5);
+    g.fillStyle = '#b98a55';
+    disc(g, 8, 0, 2);
+    g.restore();
+  },
+  ham: (g) => {
+    g.save();
+    g.fillStyle = '#f4ecdc';
+    path(g, [3, 18, 6, 21, 13, 14, 10, 11]);
+    disc(g, 4, 18, 2.4);
+    disc(g, 6.4, 20.4, 2.4);
+    g.restore();
+    g.beginPath();
+    g.ellipse(14.5, 9.5, 8, 6.4, -0.7, 0, 6.3);
+    g.fill();
+    g.fillStyle = '#ffffff66';
+    disc(g, 16, 6.5, 2);
+  },
   hat: (g) => {
     g.fillRect(2, 15, 20, 4);
     g.fillRect(6, 5, 12, 11);

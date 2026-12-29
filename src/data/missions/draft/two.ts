@@ -19,7 +19,7 @@ const PECH: [number, number][] = [[35.5, 18.5], [68.5, 14.5], [67.5, 53.5]];
 const SLEEPY: [number, number][] = [[24, 34], [44, 46], [48, 12], [62, 36], [76, 30]];
 
 export const p5: MissionDef = {
-  id: 'p5', n: 45, draft: true, title: 'Сырный двор', place: 'Южная Плоскость, видно на три шага', theme: 'mist', sides: ['dairy', 'wild'],
+  id: 'p5', n: 45, draft: true, title: 'Сырный двор', place: 'Южная Плоскость, видно на три шага', theme: 'mist', sides: ['dairy', 'wild'], sky: { at: 30 },
   brief: [
     'Страница хозяйственная. Дальше сквера туман стоит стеной, и стена эта тёплая. Её варят.',
     'На поляне стоят три дымаря. Дров они не просят. В них кидают [клякса], и печка от этого гудит. Пока все три целы, в пустыню дороги не видно.',
@@ -30,7 +30,8 @@ export const p5: MissionDef = {
   side: { goal: 'Разбудите пятерых сидящих в тумане: подведите к ним Толстомясочку', gift: 'Разбуженные придут на заставу и прикатят три сырных колеса' },
   map() {
     const p = new Painter(86, 70, T.grass, 451);
-    p.border(3, T.tree).scatter(T.tree, 58, 1, 2.6, [[15, 54, 13], [36, 18, 6], [68, 14, 7], [67, 53, 7], [44, 40, 5]]).scatter(T.rock, 12, 0.8, 1.6, [[15, 54, 13]]);
+    p.border(3, T.tree).scatter(T.tree, 36, 1, 2.4, [[15, 54, 13], [36, 18, 9], [68, 14, 10], [67, 53, 9], [44, 40, 5]]);
+    p.grove([[20, 30], [28, 36]], 2.2).grove([[44, 52], [50, 60]], 2.2).ridge([[50, 24], [54, 14]], 1.3).ridge([[50, 38], [58, 37]], 1.2).ridge([[26, 50], [34, 53]], 1.2).pocket(24, 40, 1.7);
     p.road([[16, 54], [30, 44], [44, 40], [62, 44], [67, 53]], 1.7, T.path, [T.grass, T.tree, T.rock]).road([[44, 40], [40, 28], [36, 20]], 1.6, T.path, [T.grass, T.tree, T.rock]).road([[44, 40], [58, 28], [68, 16]], 1.6, T.path, [T.grass, T.tree, T.rock]);
     for (const [x, y] of SLEEPY) p.disc(x, y, 2, T.grass, 0.5, [T.tree, T.rock]);
     p.disc(52, 58, 4, T.water).disc(22, 16, 4, T.mud);
@@ -41,8 +42,13 @@ export const p5: MissionDef = {
     w.rules.mist = 0.55;
     m.begin(17, 53);
     w.players[HUMAN].kuk = 320 + (m.gift('p3') ? 100 : 0);
-    w.players[HUMAN].pyl = 160;
+    w.players[HUMAN].eda = 160;
+    w.players[HUMAN].les = 160;
     dairyBase(m, 14, 54, 6);
+    m.add('yablonya', CALM, 24, 40);
+    w.herd('ovca', 26, 58, 3);
+    w.herd('koza', 9, 44, 2);
+    w.herd('kaban', 34, 44, 1);
     trio(m, 21, 51, 4);
     m.add('valentin', HUMAN, 19, 50);
     m.group(['syrok', 'syrok', 'syrok'], HUMAN, 22, 54);
@@ -142,7 +148,7 @@ export const p6: MissionDef = {
   side: { goal: 'Не обидьте ночью ни одного спящего бобыля', gift: 'Бобыли расскажут искрам, что вы приличные, и на танцах будет спокойнее' },
   map() {
     const p = new Painter(78, 58, T.grass, 461);
-    p.border(3, T.rock).scatter(T.tree, 46, 0.8, 1.5, [[9, 48, 7], [66, 12, 8], [68, 46, 7]]).scatter(T.rock, 22, 1, 2.2, [[9, 48, 7], [66, 12, 8], [68, 46, 7]]);
+    p.border(3, T.rock).scatter(T.tree, 46, 0.8, 1.5, [[9, 48, 7], [66, 12, 8], [68, 46, 7]]).scatter(T.rock, 12, 1, 2, [[9, 48, 7], [66, 12, 8], [68, 46, 7]]).ridge([[24, 26], [34, 27]], 1.5).ridge([[52, 32], [58, 40]], 1.5).ridge([[30, 46], [40, 48]], 1.3);
     p.road([[9, 48], [22, 44], [34, 38], [44, 30], [54, 20], [66, 12]], 2.2, T.path, [T.grass, T.tree, T.rock]).road([[66, 12], [68, 30], [68, 47]], 2.2, T.path, [T.grass, T.tree, T.rock]).road([[22, 44], [20, 24], [34, 12], [52, 12], [66, 12]], 1.8, T.grass, [T.tree, T.rock]);
     for (const [x, y] of [[16, 34], [38, 36], [56, 26], [28, 14]] as [number, number][]) p.disc(x, y, 2.4, T.dew, 0.5);
     p.disc(52, 44, 5, T.water).disc(40, 50, 3, T.water).disc(12, 12, 4, T.water);
@@ -391,7 +397,7 @@ export const p8: MissionDef = {
     if (m.flags.rimma === 'free') m.add('rimma', HUMAN, 37, 53);
     MUTE.forEach(([x, y]) => m.add('polip', CALM, x, y, { passive: true, safe: true, tag: 'mute' }));
     OWLS.forEach(([x, y]) => m.group(['sovyan', ...many(m.w.diff > 1 ? 2 : 1, 'zhvach')], FOE, x, y, { tag: 'owl' }));
-    m.group(['kukush', 'kukush'], FOE, 26, 36);
+    m.group(['kukush', 'kukush'], FOE, 28, 37);
     m.group(['kukush', 'zhvach', 'zhvach'], FOE, 44, 18);
     m.add('oguzok', CALM, 8, 51);
     m.goal('ten', 'Соберите полипов на поляне: 0 из 10');

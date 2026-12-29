@@ -194,7 +194,7 @@ describe('черновик: устройство', () => {
   });
 
   it('страницы открываются по порядку, вкладыш за огузки', () => {
-    const s: Save = { v: 1, unlocked: 1, back: 1, letters: [], draft: 1, cakes: [], last: [], son: false, flags: {}, spoons: [], endings: [], club: false, seen: [], rec: {}, diff: 1, fx: 1, music: 1, edge: true, res: 2, keys: {} };
+    const s: Save = { v: 1, unlocked: 1, back: 1, letters: [], draft: 1, cakes: [], last: [], son: false, flags: {}, spoons: [], endings: [], club: false, seen: [], rec: {}, diff: 1, fx: 1, music: 1, edge: true, gfx: 0, keys: {} };
     const open = (o: Partial<Save>): number[] => DRAFT.filter((d) => isOpen({ ...s, ...o }, d)).map(page);
     expect(open({})).toEqual([1]);
     expect(open({ draft: 4 })).toEqual([1, 2, 3, 4]);

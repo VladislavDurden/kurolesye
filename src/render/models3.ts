@@ -10,7 +10,7 @@ interface Kit {
   egg: (b: Builder, k: number, shell: number, o?: { moss?: boolean }) => void;
 }
 
-const ring = (r: number, t: number): TorusGeometry => new TorusGeometry(r, t, 4, 10);
+const ring = (r: number, t: number): TorusGeometry => new TorusGeometry(r, t, 8, 22);
 const holes = (b: Builder, list: [number, number, number, number][], c = 0xc99a1e): void => {
   for (const [x, y, z, r] of list) b.ball(r, c, x, y, z, { s: [1, 1, 0.4], seg: 6 });
 };
@@ -416,7 +416,8 @@ export const draftModels = ({ man, egg }: Kit): Record<string, Make> => ({
   izba(b) {
     b.box(2.8, 1.4, 2.4, 0x8a5f3a, 0, 0.7, 0);
     for (let i = 0; i < 4; i++) b.box(2.9, 0.07, 2.5, 0x6b4a2e, 0, 0.3 + i * 0.32, 0);
-    b.cone(2.3, 1.4, 0xb98f52, 0, 2.1, 0, { seg: 4, ry: 0.785 });
+    b.cone(2.15, 1.4, 0xb98f52, 0, 2.1, 0, { seg: 4, ry: 0.785 });
+    for (const s of [-1, 1]) b.box(0.24, 0.5, 0.07, 0x9a4a3a, 0.6 + s * 0.46, 0.85, 1.25);
     b.box(0.6, 1, 0.1, 0x4a2f1c, -0.6, 0.5, 1.24);
     b.box(0.6, 0.5, 0.08, 0xffe0a0, 0.6, 0.85, 1.24, { glow: true });
     b.box(0.66, 0.06, 0.1, 0xffffff, 0.6, 0.85, 1.26);

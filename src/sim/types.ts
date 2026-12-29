@@ -1,4 +1,5 @@
-export type Res = 'kuk' | 'pyl';
+export type Res = 'kuk' | 'les' | 'eda';
+export const RES: readonly Res[] = ['kuk', 'les', 'eda'];
 export type Cost = Partial<Record<Res, number>>;
 export type SideId = 'grove' | 'city' | 'circus' | 'witch' | 'dairy' | 'wild';
 export type Num = number | number[];
@@ -39,6 +40,8 @@ export type Trait =
   | 'thief'
   | 'gazer'
   | 'lamp'
+  | 'beast'
+  | 'butt'
   | 'still';
 
 export interface AttackDef {
@@ -140,6 +143,8 @@ export interface UnitDef {
   grow?: Grow;
   forks?: Fork[];
   duel?: boolean;
+  meat?: number;
+  takes?: Res[];
 }
 
 export interface BuffDef {
@@ -222,7 +227,7 @@ export interface FactionDef {
   altar: string;
   heroes: string[];
   report?: { period: number; base: number; step: number; max: number; pay: number };
-  caravan?: { period: number; unit: string; kuk: number; pyl: number };
+  caravan?: { period: number; unit: string; kuk: number; les: number; eda: number };
   ai: { build: [string, number][]; army: [string, number][] };
 }
 
@@ -238,7 +243,8 @@ export type Order =
   | { t: 'move'; x: number; y: number }
   | { t: 'amove'; x: number; y: number }
   | { t: 'attack'; id: number }
-  | { t: 'gather'; id: number }
+  | { t: 'gather'; id: number; cell?: number }
+  | { t: 'hunt'; id: number }
   | { t: 'build'; def: string; x: number; y: number }
   | { t: 'work'; id: number }
   | { t: 'paper'; id: number }
@@ -264,7 +270,8 @@ export interface Player {
   team: number;
   color: number;
   kuk: number;
-  pyl: number;
+  les: number;
+  eda: number;
   myak: number;
   food: number;
   cap: number;
@@ -326,6 +333,9 @@ export type Ev =
   | { t: 'tube'; x: number; y: number }
   | { t: 'caravan'; owner: number; x: number; y: number }
   | { t: 'dawn'; day: boolean }
+  | { t: 'chop'; x: number; y: number }
+  | { t: 'felled'; x: number; y: number }
+  | { t: 'spill'; x: number; y: number }
   | { t: 'choice'; id: string }
   | { t: 'music'; x: number; y: number; r: number; dur: number }
   | { t: 'over'; won: boolean; text: string };

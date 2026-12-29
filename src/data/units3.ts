@@ -12,17 +12,17 @@ interface Kit {
 export const draftUnits = ({ bk, unit, hero, bld, thing }: Kit): void => {
   hero('myasochka', 'Толстомясочка', 'dairy', {
     desc: 'Живёт у Бабы Жули на печке. Держит удар, фыркает и заваливается набок. Слов не понимает, поэтому обидеть её нельзя.', hp: 640, armor: 3, speed: 2.9, radius: 0.6, height: 1.4, attack: { dmg: 21, range: 0.7, cd: 1.4 },
-    abilities: ['snort', 'flop', 'nap', 'bigsnore'], cost: { kuk: 160, pyl: 60 }, voice: 95,
+    abilities: ['snort', 'flop', 'nap', 'bigsnore'], cost: { kuk: 160, eda: 60 }, voice: 95,
     barks: bk('Хррр.|Пых.|Фыр?;Пых-пых.|Фыр.|Топ. Топ. Топ.;Хррр.|Фррр!|Пых. (Это значит «огузок».)'),
   });
   hero('parmezanna', 'Принцесса Пармезанна', 'dairy', {
     desc: 'Сырная принцесса. Лечит ломтиками, укрывает коркой и зовёт пажей. Днём на неё косится ОНО: жёлтая.', hp: 390, armor: 1, speed: 3.2, height: 1.7, attack: { dmg: 17, range: 5, cd: 1.3, shot: 'curd' },
-    abilities: ['wedge', 'rind', 'pages', 'trick'], traits: ['yellow'], cost: { kuk: 160, pyl: 80 }, voice: 520,
+    abilities: ['wedge', 'rind', 'pages', 'trick'], traits: ['yellow'], cost: { kuk: 160, eda: 80 }, voice: 520,
     barks: bk('Двор слушает.|Я принцесса, это видно по короне.|Говорите, только не крошите.;Процессия двинулась.|Иду. Не тороплюсь.|Хорошо, но красиво.;Корону не трогать, она выдержанная.|Мне восемнадцать месяцев. Для сыра это возраст.|Вы щёлкаете, а у меня дырочки.'),
   });
   hero('artem', 'Летописный Артём', 'dairy', {
     desc: 'Бобыль в очках. Ставит кляксы, вычёркивает врагов и ест чернила, когда волнуется. Волнуется часто.', hp: 370, speed: 3.2, height: 1.3, sight: 10, attack: { dmg: 15, range: 5, cd: 1.3, shot: 'ink' },
-    abilities: ['blot', 'cross', 'inkeat', 'clean'], cost: { kuk: 150, pyl: 70 }, voice: 230,
+    abilities: ['blot', 'cross', 'inkeat', 'clean'], cost: { kuk: 150, eda: 70 }, voice: 230,
     barks: bk('Записываю.|Я тут, на полях.|Только не в чистовик.;Иду. Потом опишу.|Пометил и пошёл.|Кажется, это та страница.;Не толкайте, клякса будет.|Это не ошибка, это вариант.|Чернила я ем от волнения. И на завтрак.'),
   });
 
@@ -31,15 +31,15 @@ export const draftUnits = ({ bk, unit, hero, bld, thing }: Kit): void => {
     barks: bk('К услугам.|Не крошусь.;С поклоном.|Бегу, ваше высочество.;Меня нельзя кусать, я при исполнении.'),
   });
   unit('terka', 'Тёрочник', 'dairy', {
-    desc: 'Кидает стружку. Стружка мелкая, но её много.', hp: 180, speed: 3, height: 1.4, attack: { dmg: 16, range: 5.2, cd: 1.3, shot: 'curd' }, cost: { kuk: 90, pyl: 25 }, time: 18, voice: 410,
+    desc: 'Кидает стружку. Стружка мелкая, но её много.', hp: 180, speed: 3, height: 1.4, attack: { dmg: 16, range: 5.2, cd: 1.3, shot: 'curd' }, cost: { kuk: 90, eda: 25 }, time: 18, voice: 410,
     barks: bk('Тру.|Мелко или крупно?;Шурх-шурх.|Натру и приду.;Осторожно, я с двух сторон.'),
   });
   unit('koleso', 'Сырное колесо', 'dairy', {
-    desc: 'Катится и давит сразу нескольких. Остановить его некому, оно само.', hp: 560, armor: 3, speed: 2.8, radius: 0.55, height: 1.4, attack: { dmg: 24, range: 0.7, cd: 1.5, splash: 1.5 }, cost: { kuk: 170, pyl: 90 }, food: 3, time: 30, needs: ['syrnya'], voice: 90,
+    desc: 'Катится и давит сразу нескольких. Остановить его некому, оно само.', hp: 560, armor: 3, speed: 2.8, radius: 0.55, height: 1.4, attack: { dmg: 24, range: 0.7, cd: 1.5, splash: 1.5 }, cost: { kuk: 170, eda: 90 }, food: 3, time: 30, needs: ['syrnya'], voice: 90,
     barks: bk('Качусь.|Круглый день.;Поехал.|С горки легче.;Не подпирайте меня. Я обижусь и лягу.'),
   });
   unit('podmast', 'Подмастерье', 'dairy', {
-    desc: 'Собирает кукичи и пыльцу, варит, строит и чинит.', hp: 160, speed: 3, height: 1.2, attack: { dmg: 5, range: 0.6, cd: 1.4 }, worker: true, cost: { kuk: 60 }, time: 12, sight: 7, xp: 10, builds: ['pogreb', 'syrnya', 'katalnya', 'podium', 'raklet', 'lampa'], voice: 340,
+    desc: 'Собирает кукичи, дерево и еду, варит, строит и чинит.', hp: 160, speed: 3, height: 1.2, attack: { dmg: 5, range: 0.6, cd: 1.4 }, worker: true, cost: { kuk: 60 }, time: 12, sight: 7, xp: 10, builds: ['pogreb', 'syrnya', 'katalnya', 'podium', 'raklet', 'lampa'], voice: 340,
     barks: bk('Закваска готова.|Что варим?;Несу, не расплескаю.|Сделаю и прикрою марлей.;Молоко убежало, пока вы щёлкали.'),
   });
   unit('valentin', 'Валентин IV', 'dairy', {
@@ -84,13 +84,13 @@ export const draftUnits = ({ bk, unit, hero, bld, thing }: Kit): void => {
   unit('ona', 'ОНА', 'wild', { desc: 'Луна. Смотрит молча и всё понимает, чем и неудобна.', hp: 9999, speed: 0, height: 2, traits: ['still', 'quiet', 'loyal'], voice: 260 });
   unit('petka', 'Петька', 'wild', { desc: 'Через дорогу не ходит. Говорит, что ждёт.', hp: 300, speed: 3, height: 1.2, traits: ['quiet'], voice: 390 });
 
-  bld('dvor', 'Сырный двор', 'dairy', 4, { desc: 'Сюда несут добычу, отсюда выходят подмастерья.', drop: true, feeds: 10, hp: 1400, cost: { kuk: 320, pyl: 120 }, time: 60, xp: 80, trains: ['podmast'] });
-  bld('pogreb', 'Погреб', 'dairy', 2, { desc: 'Кашка тоже хранится в погребе: плюс 8 к размеру войска.', hp: 420, feeds: 8, cost: { kuk: 80 }, time: 18 });
-  bld('podium', 'Помост', 'dairy', 2, { desc: 'Возвращает из Сладкого хлева тех, кого туда забрали.', hp: 520, cost: { kuk: 110 }, time: 25, trains: ['myasochka', 'parmezanna', 'artem'] });
-  bld('syrnya', 'Сыроварня', 'dairy', 3, { desc: 'Пажи и тёрочники.', hp: 700, cost: { kuk: 140 }, time: 30, trains: ['syrok', 'terka'] });
-  bld('katalnya', 'Катальня', 'dairy', 3, { desc: 'Здесь сыр становится круглым и опасным.', hp: 700, cost: { kuk: 150, pyl: 70 }, time: 35, needs: ['syrnya'], trains: ['koleso'] });
-  bld('raklet', 'Раклетница', 'dairy', 2, { desc: 'Поливает подошедших расплавленным сыром.', hp: 480, cost: { kuk: 90, pyl: 50 }, time: 22, attack: { dmg: 18, range: 7.5, cd: 1.4, shot: 'curd' } });
-  bld('lampa', 'Фонарь', 'dairy', 1, { desc: 'Туман вокруг него расходится.', hp: 260, height: 2, sight: 11, cost: { kuk: 30, pyl: 10 }, time: 10, traits: ['lamp'], xp: 10 });
+  bld('dvor', 'Сырный двор', 'dairy', 4, { desc: 'Сюда несут добычу, отсюда выходят подмастерья.', drop: true, feeds: 10, hp: 1400, cost: { kuk: 225, les: 215 }, time: 60, xp: 80, trains: ['podmast'] });
+  bld('pogreb', 'Погреб', 'dairy', 2, { desc: 'Кашка тоже хранится в погребе: плюс 8 к размеру войска. Сюда же носят дерево и еду.', hp: 420, feeds: 8, takes: ['les', 'eda'], cost: { kuk: 55, les: 25 }, time: 18 });
+  bld('podium', 'Помост', 'dairy', 2, { desc: 'Возвращает из Сладкого хлева тех, кого туда забрали.', hp: 520, cost: { kuk: 75, les: 35 }, time: 25, trains: ['myasochka', 'parmezanna', 'artem'] });
+  bld('syrnya', 'Сыроварня', 'dairy', 3, { desc: 'Пажи и тёрочники.', hp: 700, cost: { kuk: 100, les: 40 }, time: 30, trains: ['syrok', 'terka'] });
+  bld('katalnya', 'Катальня', 'dairy', 3, { desc: 'Здесь сыр становится круглым и опасным.', hp: 700, cost: { kuk: 105, les: 115 }, time: 35, needs: ['syrnya'], trains: ['koleso'] });
+  bld('raklet', 'Раклетница', 'dairy', 2, { desc: 'Поливает подошедших расплавленным сыром.', hp: 480, cost: { kuk: 65, les: 75 }, time: 22, attack: { dmg: 18, range: 7.5, cd: 1.4, shot: 'curd' } });
+  bld('lampa', 'Фонарь', 'dairy', 1, { desc: 'Туман вокруг него расходится.', hp: 260, height: 2, sight: 11, cost: { kuk: 30, les: 10 }, time: 10, traits: ['lamp'], xp: 10 });
 
   bld('gryadka', 'Грядка с морковными пятками', 'dairy', 2, { desc: 'Морковные пятки. Если пощекотать, смеются.', hp: 360, height: 0.6, sight: 5 });
   bld('izba', 'Изба Бабы Жули', 'dairy', 4, { desc: 'Печка внутри, гыча на печке.', hp: 1500, height: 3, sight: 9 });

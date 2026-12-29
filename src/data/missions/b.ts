@@ -7,13 +7,13 @@ import { hypot } from '../../sim/fmath';
 
 const field = (seed: number, w: number, h: number, keep: [number, number, number][], trees = 50): Painter => {
   const p = new Painter(w, h, T.grass, seed);
-  p.border(3, T.tree).scatter(T.tree, trees, 1, 2.6, keep).scatter(T.rock, Math.round(trees / 4), 0.8, 1.5, keep);
+  p.border(3, T.tree).scatter(T.tree, Math.round(trees * 0.6), 1, 2.3, keep);
   for (const [x, y, r] of keep) p.disc(x, y, r - 2, T.grass, 0.6, [T.tree, T.rock]);
   return p;
 };
 
 export const m5: MissionDef = {
-  id: 'm5', n: 5, title: 'Квартальный отчёт', place: 'Медный Град', theme: 'city', sides: ['city', 'circus'],
+  id: 'm5', n: 5, title: 'Квартальный отчёт', place: 'Медный Град', theme: 'city', sides: ['city', 'circus'], sky: { at: 30 },
   brief: [
     'Запись пятая. Чтобы понять врага, читателю придётся немного побыть врагом. Бумага всё стерпит, она [клякса].',
     'Кривин получил задание: разорить цирк Фантасмагора и сдать три отчёта подряд. Провалить можно один.',
@@ -25,14 +25,16 @@ export const m5: MissionDef = {
   side: { goal: 'Не провалите ни одного отчёта', gift: 'в шестой записи Град сократит охрану: по отчётам у него и так всё отлично' },
   map() {
     const p = field(53, 74, 74, [[15, 58, 13], [58, 16, 13], [37, 37, 7]], 48);
-    p.road([[15, 58], [28, 50], [37, 37], [48, 26], [58, 16]], 1.6, T.stone, [T.grass, T.tree, T.rock]);
+    p.grove([[36, 14], [38, 24]], 2.4).grove([[44, 46], [58, 54]], 2.6).grove([[26, 62], [31, 58]], 2).ridge([[12, 42], [24, 39]], 1.2).ridge([[46, 36], [54, 40]], 1.2).ridge([[34, 48], [38, 56]], 1.1).pocket(24, 45, 1.7);
+    p.road([[15, 58], [28, 50], [37, 37], [48, 26], [58, 16]], 1.8, T.stone, [T.grass, T.tree, T.rock]).hill([[60, 14, 15.5]], [[[51, 23], [46, 28], 2.8]]);
     return p;
   },
   setup(m) {
     m.begin(15, 58);
     const w = m.w;
-    w.players[HUMAN].kuk = 380;
-    w.players[HUMAN].pyl = 160;
+    w.players[HUMAN].kuk = 440;
+    w.players[HUMAN].eda = 160;
+    w.players[HUMAN].les = 160;
     m.add('kontorka', HUMAN, 14, 58);
     m.add('buhg', HUMAN, 20.5, 52.5);
     m.add('doska', HUMAN, 9, 53);
@@ -42,6 +44,11 @@ export const m5: MissionDef = {
     m.add('yablonya', CALM, 14, 66);
     m.add('polyana', CALM, 21, 67);
     m.add('yablonya', CALM, 37, 33);
+    m.add('yablonya', CALM, 24, 45);
+    w.herd('gus', 10, 49, 3);
+    w.herd('ovca', 28, 56, 3);
+    w.herd('kaban', 20, 34, 1);
+    w.herd('koza', 66, 14, 2);
     for (let i = 0; i < 6; i++) w.autoGather(m.add('batrakan', HUMAN, 11 + i * 0.9, 61.5));
     const k = m.add('krivin', HUMAN, 18, 56);
     m.level(k, 3);
@@ -49,13 +56,14 @@ export const m5: MissionDef = {
     w.learn(k, 'luxury');
     m.group(['klerk', 'klerk', 'klerk', 'klerk', 'bankir', 'bankir'], HUMAN, 21, 57);
     w.players[FOE].kuk = 300;
-    w.players[FOE].pyl = 150;
+    w.players[FOE].eda = 150;
+    w.players[FOE].les = 150;
     m.add('shapito', FOE, 58, 16);
     m.add('manezh', FOE, 50.5, 19.5);
     m.add('tumba', FOE, 60, 24);
     m.add('bufet', FOE, 64, 11);
     m.add('bufet', FOE, 52, 11);
-    m.add('pushka', FOE, 52, 25);
+    m.add('pushka', FOE, 53, 25);
     m.add('yablonya', CALM, 66, 18);
     m.add('yablonya', CALM, 58, 8);
     m.add('polyana', CALM, 65, 24);
@@ -64,7 +72,7 @@ export const m5: MissionDef = {
     m.group(['bobyl', 'bobyl', 'bobylb'], WILD, 37, 40);
     m.add('lavka', CALM, 30.5, 30.5);
     m.add('spoon', CALM, 8, 40);
-    w.ais.push(new Ai(w, FOE, { level: w.diff, first: [480, 400, 320][w.diff] }));
+    w.ais.push(new Ai(w, FOE, { level: w.diff, first: [500, 430, 345][w.diff] }));
     const r = w.players[HUMAN].report!;
     r.at = 20 * 150;
     r.need = 30;
@@ -117,7 +125,7 @@ export const m5: MissionDef = {
 };
 
 export const m6: MissionDef = {
-  id: 'm6', n: 6, title: 'Медный Град', place: 'Под стенами Града', theme: 'city', sides: ['grove', 'city'], ally: 'circus',
+  id: 'm6', n: 6, title: 'Медный Град', place: 'Под стенами Града', theme: 'city', sides: ['grove', 'city'], ally: 'circus', sky: { at: 60 },
   brief: [
     'Запись шестая. Роща идёт на Град. Фантасмагор идёт рядом, потому что у него с Градом [клякса] и отобранный шатёр.',
     'Доктор Лист сварил кашку для памяти. Одну порцию.',
@@ -129,14 +137,16 @@ export const m6: MissionDef = {
   map() {
     const p = field(61, 92, 74, [[15, 20, 12], [15, 56, 12], [74, 36, 17], [44, 36, 8]], 55);
     p.road([[15, 20], [30, 28], [44, 36], [74, 36]], 1.7, T.stone, [T.grass, T.tree, T.rock]).road([[15, 56], [30, 46], [44, 36]], 1.5, T.path, [T.grass, T.tree, T.rock]);
-    p.disc(74, 36, 10, T.stone, 0.6, [T.grass]);
+    p.disc(74, 36, 10, T.stone, 0.6, [T.grass]).grove([[50, 6], [52, 22]], 2.4).grove([[52, 50], [55, 66]], 2.4).grove([[30, 10], [34, 18]], 2).ridge([[26, 37], [34, 37]], 1.3).ridge([[44, 24], [52, 29]], 1.2).ridge([[36, 50], [38, 60]], 1.2).pocket(28, 8, 1.7);
+    p.hill([[78, 36, 16.5]], [[[63, 36], [57.5, 36], 3], [[69, 48], [65.5, 53], 2.2]]);
     return p;
   },
   setup(m) {
     const w = m.w;
     m.begin(15, 20);
     w.players[HUMAN].kuk = 450;
-    w.players[HUMAN].pyl = 250;
+    w.players[HUMAN].eda = 250;
+    w.players[HUMAN].les = 250;
     m.add('pen', HUMAN, 14, 20);
     m.add('altar', HUMAN, 20, 13);
     m.add('parnaya', HUMAN, 21.5, 22.5);
@@ -147,6 +157,12 @@ export const m6: MissionDef = {
     m.add('yablonya', CALM, 7, 17);
     m.add('yablonya', CALM, 7, 24);
     m.add('polyana', CALM, 9, 29);
+    m.add('yablonya', CALM, 28, 8);
+    w.herd('ovca', 26, 13, 3);
+    w.herd('kaban', 36, 22, 1);
+    w.herd('zayac', 8, 34, 2);
+    w.herd('ovca', 24, 64, 3);
+    w.herd('gus', 84, 42, 3);
     for (let i = 0; i < 7; i++) w.autoGather(m.add('gribnik', HUMAN, 11 + i * 0.8, 23.5));
     const a = m.add('akaky', HUMAN, 23, 19);
     m.level(a, 4);
@@ -160,7 +176,8 @@ export const m6: MissionDef = {
     m.pairOf('polenych', 'kolenych', HUMAN, 27, 20);
     const al = w.players[4];
     al.kuk = 300;
-    al.pyl = 150;
+    al.eda = 150;
+    al.les = 150;
     m.add('shapito', 4, 14, 56);
     m.add('manezh', 4, 21.5, 52.5);
     m.add('tumba', 4, 20, 60);
@@ -174,14 +191,15 @@ export const m6: MissionDef = {
     m.level(fa, 3);
     const fo = w.players[FOE];
     fo.kuk = 500;
-    fo.pyl = 250;
+    fo.eda = 250;
+    fo.les = 250;
     m.add('kontorka', FOE, 76, 36);
     m.add('kazna', FOE, 82.5, 30.5);
     m.add('buhg', FOE, 69.5, 29.5);
     m.add('otdel', FOE, 69.5, 43.5);
     m.add('doska', FOE, 82, 42);
     for (const [x, y] of [[78, 28], [82, 37], [76, 46]]) m.add('stolovaya', FOE, x, y);
-    for (const [x, y] of [[64, 31], [63, 40], [68, 36]]) m.add('okno', FOE, x, y);
+    for (const [x, y] of [[64, 31], [65, 40], [68, 36]]) m.add('okno', FOE, x, y);
     m.add('yablonya', CALM, 85, 34);
     m.add('yablonya', CALM, 80, 49);
     m.add('polyana', CALM, 74, 24);

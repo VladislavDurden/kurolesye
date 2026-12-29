@@ -208,7 +208,7 @@ const GUESTS: Guest[] = [
 ];
 
 export const k2: MissionDef = {
-  id: 'k2', n: 22, front: 4, title: 'Приёмный день', place: 'Северная дорога, выездная Конторка', theme: 'forest', sides: ['city', 'city'],
+  id: 'k2', n: 22, front: 4, title: 'Приёмный день', place: 'Северная дорога, выездная Конторка', theme: 'forest', sides: ['city', 'city'], sky: { at: 10, day: 170, dark: 80 },
   brief: [
     'Журнал посетителей. Начат на северной дороге. Окно одно, стульев нет.',
     'Утром на столе лежала записюлька от Хозяина. В ней одно слово: «Искать». Что искать, не уточнено. Начальником выездной Конторки назначили меня: [клякса].',
@@ -219,22 +219,28 @@ export const k2: MissionDef = {
   side: { goal: 'Верните печать: её унёс матёрый бобыль на юго-восток', gift: 'печать отопрёт короткий ход в подвале Конторки' },
   map() {
     const p = new Painter(74, 62, T.grass, 223);
-    p.border(3, T.tree).scatter(T.tree, 44, 1, 2.5, [[21, 24, 14], [56, 47, 7], [34, 40, 5]]).scatter(T.rock, 10, 0.8, 1.5, [[21, 24, 14], [56, 47, 7]]);
+    p.border(3, T.tree).scatter(T.tree, 28, 1, 2.3, [[21, 24, 14], [56, 47, 11], [34, 40, 5]]);
+    p.grove([[40, 20], [44, 28]], 2.2).grove([[22, 46], [27, 54]], 2.2).ridge([[36, 30], [44, 36]], 1.2).ridge([[56, 22], [66, 25]], 1.3).pocket(8, 42, 1.7);
     p.road([[73, 12], [52, 13], [30, 12], [0, 13]], 1.7, T.path, [T.grass, T.tree, T.rock]).road([[24, 28], [34, 40], [56, 47]], 1.3, T.path, [T.grass, T.tree, T.rock]).road([[8, 58], [14, 44], [20, 32]], 1.3, T.path, [T.grass, T.tree, T.rock]);
-    p.disc(56, 47, 5, T.grass).disc(62, 52, 2.2, T.mud);
+    p.disc(56, 47, 5, T.grass).disc(62, 52, 2.2, T.mud).hill([[59, 48.5, 9]], [[[52, 45], [47, 43], 2.2]]);
     return p;
   },
   setup(m) {
     const { w } = m;
     m.begin(22, 22);
     w.players[HUMAN].kuk = 260;
-    w.players[HUMAN].pyl = 80;
+    w.players[HUMAN].eda = 80;
+    w.players[HUMAN].les = 80;
     m.add('kontorka', HUMAN, 19, 22);
     m.add('okno', HUMAN, 31, 16);
     m.add('stolovaya', HUMAN, 11, 18);
     m.add('yablonya', CALM, 9, 25);
     m.add('yablonya', CALM, 15, 33);
     m.add('polyana', CALM, 8, 31);
+    m.add('yablonya', CALM, 8, 42);
+    w.herd('gus', 20, 33, 3);
+    w.herd('ovca', 30, 27, 3);
+    w.herd('kaban', 32, 50, 1);
     const crew = 5 + (m.gift('k1') ? 2 : 0);
     for (let i = 0; i < crew; i++) {
       const b = m.add('batrakan', HUMAN, 13 + i * 0.9, 27);

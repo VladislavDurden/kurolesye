@@ -6,7 +6,7 @@ import type { Entity } from '../sim/entity';
 import { T } from '../sim/grid';
 import { HUMAN, val } from '../sim/types';
 import type { AbilityDef, Cost, Num } from '../sim/types';
-import { FEAST, LEVELS, SEATS } from '../sim/world';
+import { FEAST, LEVELS, OF_RES, SEATS } from '../sim/world';
 import type { Game } from '../game';
 import { ITEM_ICONS, icon } from './icons';
 import { VOICES } from '../data/voices';
@@ -60,7 +60,8 @@ const steps = (a: AbilityDef, r: number): string => {
 const costText = (c: Cost | undefined, food?: number): string => {
   const p: string[] = [];
   if (c?.kuk) p.push(`${c.kuk} кукичей`);
-  if (c?.pyl) p.push(`${c.pyl} пыльцы`);
+  if (c?.les) p.push(`${c.les} дерева`);
+  if (c?.eda) p.push(`${c.eda} еды`);
   if (food) p.push(`${food} кашки`);
   return p.join(', ');
 };
@@ -286,7 +287,7 @@ export class Hud {
     this.set(
       this.top,
       (eco
-        ? `<span title="Кукичи"><img src="${icon('coin:#ff6a5a')}" alt="Кукичи"><b>${Math.floor(p.kuk)}</b></span><span title="Пыльца"><img src="${icon('cloud:#e6e06a')}" alt="Пыльца"><b>${Math.floor(p.pyl)}</b></span><span class="${p.food >= p.cap ? 'full' : ''}" title="Кашка: размер войска"><img src="${icon('bowl:#f2e6b8')}" alt="Кашка"><b>${p.food}/${p.cap}</b></span>`
+        ? `<span title="Кукичи"><img src="${icon('coin:#ff6a5a')}" alt="Кукичи"><b>${Math.floor(p.kuk)}</b></span><span title="Дерево: рабочие рубят лес"><img src="${icon('log:#c98a4e')}" alt="Дерево"><b>${Math.floor(p.les)}</b></span><span title="Еда: звери и пыльцовые поляны"><img src="${icon('ham:#f0b078')}" alt="Еда"><b>${Math.floor(p.eda)}</b></span><span class="${p.food >= p.cap ? 'full' : ''}" title="Кашка: размер войска"><img src="${icon('bowl:#f2e6b8')}" alt="Кашка"><b>${p.food}/${p.cap}</b></span>`
         : '') +
         (r && eco ? `<span title="Мякиши: батраканы получают их за кукиши в конце месяца"><img src="${icon('loaf:#e0b070')}" alt="Мякиши"><b>${p.myak}</b></span><span class="${r.got < r.need && r.at - w.tick < 600 ? 'full' : ''}" title="Бумажки за месяц: сколько перебрано и сколько нужно"><img src="${icon('sheet:#f2ead6')}" alt="Бумажки"><b>${r.got}/${r.need}</b> получка через ${Math.max(0, Math.ceil((r.at - w.tick) / 20))} с</span>` : '') +
         `<span>${day ? `${day}, ` : ''}<b>${Math.floor(clock / 60)}:${String(clock % 60).padStart(2, '0')}</b></span><button>Меню</button>`,
@@ -349,7 +350,7 @@ export class Hud {
     if (d.pairWith && own) st.push(ps > 0 ? 'В паре: +20% урона' : ps < 0 ? 'Без пары: −25% урона' : 'Пара далеко');
     if (e.kok === 1) st.push(`Лежит, встанет через ${Math.max(0, Math.ceil((e.kokUntil - w.tick) / 20))} с`);
     if (e.kok === 2 && !e.has('boss')) st.push('Окумекался. Правый клик вашим юнитом: нанять за 40 кукичей');
-    if (e.carry) st.push(`Несёт: ${e.carry.n} ${e.carry.res === 'kuk' ? 'кукичей' : 'пыльцы'}`);
+    if (e.carry) st.push(`Несёт: ${e.carry.n} ${OF_RES[e.carry.res]}`);
     if (own && e.def.worker && w.players[w.me].report) {
       if (e.sheets) st.push(`Бумажек за месяц: ${e.sheets}`);
       if (e.kukish) st.push(`Кукишей в кармане: ${e.kukish}`);
@@ -486,7 +487,7 @@ export class Hud {
       const still = e.def.kind === 'node';
       if (e.def.kind === 'thing') continue;
       if (still ? w.useFog && w.fog.get(e.x, e.y) === 0 : !w.sees(w.me, e)) continue;
-      ctx.fillStyle = e.def.res === 'kuk' ? '#ff7a6a' : e.def.res === 'pyl' ? '#f2ec7a' : e.owner === w.me ? '#6bff7f' : e.owner === 4 ? '#6bd0ff' : w.hostile(w.me, e.owner) ? '#ff4b3a' : '#d9d0b0';
+      ctx.fillStyle = e.def.res === 'kuk' ? '#ff7a6a' : e.def.res === 'eda' || e.has('beast') ? '#f2ec7a' : e.owner === w.me ? '#6bff7f' : e.owner === 4 ? '#6bd0ff' : w.hostile(w.me, e.owner) ? '#ff4b3a' : '#d9d0b0';
       const s = e.def.size ? Math.max(2, e.def.size) : e.def.hero ? 2 : 1.4;
       ctx.fillRect(e.x - s / 2, e.y - s / 2, s, s);
     }

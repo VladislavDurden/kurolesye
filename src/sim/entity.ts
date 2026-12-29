@@ -47,7 +47,7 @@ export class Entity {
   pair = 0;
   built = 1;
   queue: Job[] = [];
-  rally: { x: number; y: number; id: number } | null = null;
+  rally: { x: number; y: number; id: number; cell?: number } | null = null;
   amount = 0;
   carry: { res: Res; n: number } | null = null;
   work = 0;

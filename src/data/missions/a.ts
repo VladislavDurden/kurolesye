@@ -5,7 +5,7 @@ import { CALM, FOE, HUMAN, WILD } from '../../sim/types';
 import { hypot } from '../../sim/fmath';
 
 export const m1: MissionDef = {
-  id: 'm1', n: 1, title: 'Два слова', place: 'Сумеречная роща, до завтрака', theme: 'forest', sides: ['grove', 'city'],
+  id: 'm1', n: 1, title: 'Два слова', place: 'Сумеречная роща, до завтрака', theme: 'forest', sides: ['grove', 'city'], sky: { at: 6, day: 210, dark: 80 },
   brief: [
     'Запись первая. Ведёт Летописный Артём, бобыль в очках. Чернила свежие, вкус неплохой.',
     'Утром Акакий Куролесов вышел погулять по росе. Обычно он гуляет до пня и обратно. Сегодня за прудом кто-то [клякса], и Акакий свернул не туда.',
@@ -109,7 +109,7 @@ export const m1: MissionDef = {
 };
 
 export const m2: MissionDef = {
-  id: 'm2', n: 2, title: 'Не злой, а не окумеканный', place: 'Южный край рощи', theme: 'forest', sides: ['grove', 'wild'],
+  id: 'm2', n: 2, title: 'Не злой, а не окумеканный', place: 'Южный край рощи', theme: 'forest', sides: ['grove', 'wild'], sky: { at: 40 },
   brief: [
     'Запись вторая. Роща приняла второго пацаноида. Одному ему стоять трудно, он прислоняется к Акакию.',
     'С болота приходят бобыли. Они не злые. Я сам бобыль и знаю: в голове просто [клякса], пока тебя не расчешут.',
@@ -120,21 +120,27 @@ export const m2: MissionDef = {
   side: { goal: 'Наймите трёх окумеканных бобылей: 0 из 3', gift: 'двое причёсанных бобылей пойдут с вами через болото' },
   map() {
     const p = new Painter(72, 72, T.grass, 23);
-    p.border(4, T.tree).scatter(T.tree, 46, 1, 2.6, [[16, 55, 13], [56, 14, 11], [36, 36, 7], [60, 52, 6]]);
+    p.border(4, T.tree).scatter(T.tree, 30, 1, 2.3, [[16, 55, 13], [56, 14, 11], [36, 36, 7], [60, 52, 9]]);
+    p.grove([[4, 40], [18, 39], [29, 34]], 2).grove([[27, 68], [31, 57]], 2.2).grove([[40, 52], [46, 60]], 2.4).ridge([[43, 8], [45, 17]], 1.2).ridge([[55, 27], [66, 27]], 1.2).ridge([[26, 24], [33, 27]], 1.1).pocket(27, 51, 1.7);
     p.road([[16, 55], [28, 46], [36, 36], [46, 26], [56, 15]], 1.4, T.path, [T.grass, T.tree]).road([[36, 36], [48, 44], [60, 52]], 1.3, T.path, [T.grass, T.tree]);
     p.disc(56, 14, 9, T.mud).disc(51, 9, 2.4, T.water).disc(62, 18, 2.6, T.water).disc(60, 8, 2, T.water);
-    p.disc(14, 22, 6, T.grass).road([[14, 22], [22, 34], [30, 44]], 1.3, T.grass);
+    p.disc(14, 22, 6, T.grass).road([[14, 22], [22, 34], [30, 44]], 1.6, T.grass).hill([[61, 52, 7]], [[[56, 49.5], [51, 46.4], 2]]);
     return p;
   },
   setup(m) {
     m.begin(16, 55);
     m.w.players[HUMAN].kuk = 320;
-    m.w.players[HUMAN].pyl = 140;
+    m.w.players[HUMAN].eda = 140;
+    m.w.players[HUMAN].les = 140;
     m.add('pen', HUMAN, 16, 55);
     m.add('yablonya', CALM, 9, 49);
     m.add('yablonya', CALM, 8, 60);
     m.add('polyana', CALM, 21, 63);
     m.add('yablonya', CALM, 36, 41);
+    m.add('yablonya', CALM, 27, 51);
+    m.w.herd('ovca', 22, 57, 3);
+    m.w.herd('zayac', 9, 45, 2);
+    m.w.herd('kaban', 38, 46, 1);
     for (let i = 0; i < 4; i++) m.add('gribnik', HUMAN, 13 + i, 59);
     const a = m.add('akaky', HUMAN, 19, 53);
     m.level(a, 1);
@@ -208,7 +214,7 @@ export const m2: MissionDef = {
 };
 
 export const m3: MissionDef = {
-  id: 'm3', n: 3, title: 'Болотный скрипач', place: 'Жабье болото', theme: 'swamp', sides: ['grove', 'wild'],
+  id: 'm3', n: 3, title: 'Болотный скрипач', place: 'Жабье болото', theme: 'swamp', sides: ['grove', 'wild'], sky: { at: 100, day: 150, dark: 80 },
   brief: [
     'Запись третья. Эдгар ездит через пустыню, а до пустыни болото. Второй пацаноид слабеет: равновесие вытекает из него, как чернила из [клякса].',
     'Вести надо быстро. Светлячки немного возвращают равновесие.',
@@ -287,7 +293,7 @@ export const m3: MissionDef = {
 };
 
 export const m4: MissionDef = {
-  id: 'm4', n: 4, title: 'Караван', place: 'Край Запретной пустыни', theme: 'forest', sides: ['grove', 'circus'],
+  id: 'm4', n: 4, title: 'Караван', place: 'Край Запретной пустыни', theme: 'forest', sides: ['grove', 'circus'], sky: { at: 20, day: 170, dark: 80 },
   brief: [
     'Запись четвёртая. Три дороги, шесть караванов. В одном из мешков то, что мы ищем.',
     'Точные сведения: первый караван пойдёт по СЕВЕРНОЙ дороге. Это записано Осмагром лично. [клякса]',
@@ -298,15 +304,18 @@ export const m4: MissionDef = {
   side: { goal: 'Не пропустите ни одного каравана', gift: 'мука из караванов не пропадёт, и в девятой записи у рощи будут лишние кукичи' },
   map() {
     const p = new Painter(84, 66, T.grass, 47);
-    p.border(3, T.tree).scatter(T.tree, 40, 1, 2.4, [[15, 33, 12]]).scatter(T.rock, 14, 0.8, 1.6, [[15, 33, 12]]);
+    p.border(3, T.tree).scatter(T.tree, 24, 1, 2.2, [[15, 33, 12], [62, 44, 9]]);
+    p.grove([[30, 23], [35, 20]], 2.2).grove([[30, 44], [38, 45]], 2.2).grove([[66, 22], [76, 24]], 2.2).ridge([[46, 22], [58, 23]], 1.3).ridge([[34, 40], [44, 40]], 1.1).pocket(7, 46, 1.7);
     for (const y of [12, 33, 54]) p.road([[82, y], [60, y + 1], [40, y - 1], [20, y], [1, y]], 1.5, T.path, [T.grass, T.tree, T.rock]);
     p.disc(15, 33, 9, T.grass).road([[82, 33], [2, 33]], 1.4, T.path, [T.grass, T.tree, T.rock]).road([[18, 33], [26, 12]], 1.2, T.path, [T.grass, T.tree, T.rock]).road([[18, 33], [26, 54]], 1.2, T.path, [T.grass, T.tree, T.rock]);
+    p.hill([[62, 43.5, 6.2]], [[[58, 43.5], [53, 43.5], 1.9]]);
     return p;
   },
   setup(m) {
     m.begin(15, 33);
     m.w.players[HUMAN].kuk = 320;
-    m.w.players[HUMAN].pyl = 180;
+    m.w.players[HUMAN].eda = 180;
+    m.w.players[HUMAN].les = 180;
     m.w.rules.ono = true;
     m.w.onoNext = 1e9;
     m.add('pen', HUMAN, 14, 28);
@@ -317,6 +326,10 @@ export const m4: MissionDef = {
     m.add('yablonya', CALM, 7, 29);
     m.add('yablonya', CALM, 16, 21);
     m.add('polyana', CALM, 7, 35);
+    m.add('yablonya', CALM, 7, 46);
+    m.w.herd('ovca', 24, 44, 3);
+    m.w.herd('koza', 26, 20, 2);
+    m.w.herd('kaban', 62, 43, 1);
     for (let i = 0; i < 6; i++) {
       const g = m.add('gribnik', HUMAN, 11 + i * 0.8, 32);
       m.w.autoGather(g);

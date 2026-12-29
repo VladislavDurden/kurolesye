@@ -6,7 +6,7 @@ import { Entity } from './entity';
 import { Fog } from './fog';
 import { Grid, T } from './grid';
 import { Rng } from './rng';
-import { CALM, FOE, HUMAN, WILD, val } from './types';
+import { CALM, FOE, HUMAN, RES, WILD, val } from './types';
 import type { AbilityDef, Cmd, Cost, Effect, Ev, Fork, Grow, HeroSave, Logged, Num, Order, Player, Res, SideId, Trait } from './types';
 import { atan2, cos, hypot, sin } from './fmath';
 
@@ -15,8 +15,11 @@ export const LEVELS = [0, 120, 300, 540, 840, 1200, 1620, 2100, 2640, 3240];
 export const GROW: Grow = { hp: 60, dmg: 3, mana: 20 };
 export const MAX_FOOD = 80;
 export const ARMY_EVERY = 600;
-const CARRY = 6;
+const CARRY: Record<Res, number> = { kuk: 6, les: 6, eda: 7 };
 const GATHER = 3;
+const SHARE: Record<Res, number> = { kuk: 6, les: 2.4, eda: 1.8 };
+const HERD_EVERY = 1100;
+export const OF_RES: Record<Res, string> = { kuk: 'кукичей', les: 'дерева', eda: 'еды' };
 const PAPER = 3;
 export const DESKS: readonly (readonly [number, number])[] = [[-0.75, 3], [0.75, 3], [-2.25, 3], [2.25, 3], [-0.75, 4.7], [0.75, 4.7], [-2.25, 4.7], [2.25, 4.7], [-3.2, 0.6], [3.2, 0.6], [-3.2, -1], [3.2, -1]];
 export const SEATS = 8;
@@ -71,6 +74,7 @@ export interface WorldOpts {
   w: number;
   h: number;
   terrain?: Uint8Array;
+  lvl?: Uint8Array;
   seed?: number;
   sides: [SideId, SideId];
   ally?: SideId;
@@ -107,10 +111,14 @@ export class World {
   private readonly cw: number;
   private readonly ch: number;
   private alarmAt: number[] = [];
+  private barred = new Set<number>();
+  private shut = new Set<number>();
+  herds: { def: string; x: number; y: number; n: number; at: number }[] = [];
+  felled = 0;
 
   constructor(o: WorldOpts) {
     this.rng = new Rng(o.seed ?? 7);
-    this.grid = new Grid(o.w, o.h, o.terrain);
+    this.grid = new Grid(o.w, o.h, o.terrain, o.lvl);
     this.fog = new Fog(o.w, o.h);
     this.useFog = o.fog ?? true;
     if (!this.useFog) this.fog.all();
@@ -120,7 +128,7 @@ export class World {
     const mk = (id: number, side: SideId, team: number): Player => {
       const f = FACTIONS[side];
       return {
-        id, side, team, color: f.color, kuk: 300, pyl: 100, myak: 0, food: 0, cap: 0, fallen: [], reveal: 0, caravanAt: 20 * 40,
+        id, side, team, color: f.color, kuk: 300, les: 120, eda: 100, myak: 0, food: 0, cap: 0, fallen: [], reveal: 0, caravanAt: 20 * 40,
         report: f.report ? { at: f.report.period * 20, got: 0, need: f.report.base, n: 0, ok: 0 } : undefined,
         stats: { koked: 0, hired: 0, trained: 0, lost: 0, built: 0, beaten: 0, got: 0, army: [] },
         manual: id === HUMAN,
@@ -278,7 +286,7 @@ export class World {
       if (e.dead || this.players[e.owner].team !== this.players[this.me].team) continue;
       let s = e.def.sight * (this.night ? 0.7 : 1) * (e.built < 1 ? 0.5 : 1);
       if (this.rules.mist && !e.has('lamp') && !lamps.some((l) => hypot(l.x - e.x, l.y - e.y) < 7)) s *= 1 - this.rules.mist;
-      if (s > 0) this.fog.look(e.x, e.y, s);
+      if (s > 0) this.fog.scan(this.grid, e.x, e.y, s, !!e.def.fly || e.has('lamp'));
     }
   }
 
@@ -491,6 +499,7 @@ export class World {
       this.stepFrog(e);
       return;
     }
+    if (e.has('beast')) this.stepBeast(e);
     if (e.has('koksha')) {
       if (this.tick % 80 === e.id % 80) e.orders = [{ t: 'move', x: e.homeX + this.rng.range(-3, 3), y: e.homeY + this.rng.range(-3, 3) }];
     }
@@ -568,6 +577,9 @@ export class World {
       }
       case 'gather':
         this.gather(e, o, m);
+        return;
+      case 'hunt':
+        this.hunt(e, o, m);
         return;
       case 'build': {
         const d = def(o.def);
@@ -664,6 +676,10 @@ export class World {
     return !!t && !t.kok && t.def.kind !== 'node' && t.def.kind !== 'thing' && !t.safe && this.hostile(e.owner, t.owner) && !this.hidden(t, e.owner);
   }
 
+  napping(e: Entity): boolean {
+    return this.night && this.rules.cycle && e.owner === WILD && !e.orders.length && !e.chased && this.tick - e.hitAt > 200;
+  }
+
   private dozing(o: Entity): boolean {
     return o.passive && !!o.buff('sleep');
   }
@@ -671,7 +687,7 @@ export class World {
   private seek(e: Entity): Entity | null {
     const got = e.target ? this.get(e.target) : undefined;
     const cur = got && this.dozing(got) ? undefined : got;
-    const reach = Math.max(6.5, (e.def.attack?.range ?? 0) + 1.5);
+    const reach = Math.max(6.5, (e.def.attack?.range ?? 0) + 1.5) * (this.napping(e) ? 0.55 : 1);
     if (this.valid(e, cur) && cur.isUnit && hypot(cur.x - e.x, cur.y - e.y) < reach + 3) return cur;
     if ((this.tick + e.id) % 6 !== 0) return this.valid(e, cur) ? cur : null;
     let best: Entity | null = null;
@@ -725,6 +741,7 @@ export class World {
       else d *= 0.4;
     }
     if (a.shot) {
+      if (!e.def.fly && this.grid.high(t.x, t.y) - this.grid.high(e.x, e.y) > 4) d *= 0.75;
       this.emit({ t: 'shoot', id: e.id, kind: a.shot });
       this.shots.push({ x: e.x, y: e.y, px: e.x, py: e.y, id: t.id, src: e.id, owner: e.owner, dmg: d, kind: a.shot, splash: a.splash ?? 0 });
     } else {
@@ -778,6 +795,10 @@ export class World {
   }
 
   private fell(t: Entity, src: Entity | null): void {
+    if (t.has('beast')) {
+      this.spill(t);
+      return;
+    }
     if (t.has('kok') && t.owner === WILD) {
       t.kok = 1;
       t.hp = 1;
@@ -849,7 +870,8 @@ export class World {
     for (const j of e.queue) {
       const c = this.costOf(j.def);
       p.kuk += c?.kuk ?? 0;
-      p.pyl += c?.pyl ?? 0;
+      p.les += c?.les ?? 0;
+      p.eda += c?.eda ?? 0;
     }
     if (src) {
       this.reward(e, src);
@@ -1101,7 +1123,8 @@ export class World {
       if (this.gap(e, hall) < 1.6) {
         const c = FACTIONS[this.players[e.owner].side].caravan!;
         this.earn(e.owner, 'kuk', c.kuk, e.x, e.y);
-        this.earn(e.owner, 'pyl', c.pyl, e.x, e.y);
+        this.earn(e.owner, 'les', c.les, e.x, e.y);
+        this.earn(e.owner, 'eda', c.eda, e.x, e.y);
         this.take(e, null, true);
       }
     }
@@ -1119,7 +1142,7 @@ export class World {
       let best: Entity | null = null;
       let bd = Infinity;
       for (const b of this.list) {
-        if (b.dead || b.owner !== e.owner || !b.def.drop || b.built < 1 || b.rolling) continue;
+        if (b.dead || b.owner !== e.owner || !(b.def.drop || b.def.takes?.includes(e.carry.res)) || b.built < 1 || b.rolling) continue;
         const d = hypot(b.x - e.x, b.y - e.y);
         if (d < bd) {
           bd = d;
@@ -1139,32 +1162,245 @@ export class World {
       e.path = null;
       return;
     }
+    if (o.cell === undefined && !o.id && e.orders.length > 1) return this.done(e);
+    if (o.cell !== undefined) return this.chop(e, o, m);
     let n = this.get(o.id);
     if (!n || n.amount <= 0) {
-      const res = n?.def.res ?? (e.tag as Res) ?? 'kuk';
-      n = this.findNode(e.x, e.y, res, 22);
-      if (!n) return this.done(e);
-      o.id = n.id;
+      const res = n?.def.res ?? (RES.includes(e.tag as Res) ? (e.tag as Res) : 'kuk');
+      const next = this.source(e, res, 22);
+      if (!next) return this.done(e);
+      e.orders[0] = next;
+      e.path = null;
+      return;
     }
     e.tag = n.def.res!;
     if (this.gap(e, n) > 0.85) {
       e.work = 0;
       const end = this.go(e, n.x, n.y, m);
       if (!end || this.gap(e, n) > 1.7) {
-        if (end) e.path = null;
+        if (!end) return;
+        e.path = null;
+        if (this.gap(e, n) < 3.5) return;
+        this.shut.add(n.id);
+        const next = this.source(e, n.def.res!, 22);
+        if (next) e.orders[0] = next;
+        else {
+          this.msg(e.owner, 'Туда не пройти: мешают деревья или камни', true);
+          this.done(e);
+        }
         return;
       }
     }
     this.look(e, n.x, n.y);
-    e.work += DT * (n.def.res === 'pyl' && this.dawn ? 1.7 : 1);
+    e.work += DT * (n.def.id === 'polyana' && this.dawn ? 1.7 : 1);
     if (this.tick % 14 === e.id % 14) e.strikeAt = this.tick;
     if (e.work < GATHER) return;
     e.work = 0;
-    const take = Math.min(CARRY, n.amount);
+    const take = Math.min(CARRY[n.def.res!], n.amount);
     n.amount -= take;
     e.carry = { res: n.def.res!, n: take };
     e.path = null;
     if (n.amount <= 0) this.take(n, null, true);
+  }
+
+  private chop(e: Entity, o: Extract<Order, { t: 'gather' }>, m: Mods): void {
+    const { grid } = this;
+    if (!grid.wood[o.cell!]) {
+      const next = this.source(e, 'les', 26);
+      if (!next) return this.done(e);
+      e.orders[0] = next;
+      e.path = null;
+      return;
+    }
+    e.tag = 'les';
+    const cx = (o.cell! % grid.w) + 0.5;
+    const cy = Math.floor(o.cell! / grid.w) + 0.5;
+    if (hypot(cx - e.x, cy - e.y) > 1.35) {
+      e.work = 0;
+      const end = this.go(e, cx, cy, m);
+      if (!end) return;
+      if (hypot(cx - e.x, cy - e.y) > 1.9) {
+        this.barred.add(o.cell!);
+        e.path = null;
+        const next = this.source(e, 'les', 26);
+        if (next) e.orders[0] = next;
+        else this.done(e);
+        return;
+      }
+    }
+    this.look(e, cx, cy);
+    e.work += DT;
+    if (this.tick % 14 === e.id % 14) {
+      e.strikeAt = this.tick;
+      this.emit({ t: 'chop', x: cx, y: cy });
+    }
+    if (e.work < GATHER) return;
+    e.work = 0;
+    e.path = null;
+    const take = Math.min(CARRY.les, grid.wood[o.cell!]);
+    grid.wood[o.cell!] -= take;
+    e.carry = { res: 'les', n: take };
+    if (!grid.wood[o.cell!]) this.cut(o.cell!);
+  }
+
+  cut(cell: number): void {
+    const cx = cell % this.grid.w;
+    const cy = Math.floor(cell / this.grid.w);
+    this.grid.wood[cell] = 0;
+    this.grid.set(cx, cy, T.grass);
+    this.felled++;
+    this.barred.clear();
+    this.shut.clear();
+    this.emit({ t: 'felled', x: cx + 0.5, y: cy + 0.5 });
+  }
+
+  private hunt(e: Entity, o: Extract<Order, { t: 'hunt' }>, m: Mods): void {
+    const t = this.get(o.id);
+    if (e.carry) {
+      e.orders.unshift({ t: 'gather', id: 0 });
+      return;
+    }
+    if (!t || !t.has('beast') || !e.def.attack || m.disarm) {
+      const next = !t && e.def.worker ? this.source(e, 'eda', 22) : null;
+      if (!next) return this.done(e);
+      e.orders[0] = next;
+      e.path = null;
+      return;
+    }
+    if (e.def.worker) e.tag = 'eda';
+    if (this.gap(e, t) > e.def.attack.range + 0.15) {
+      if (this.go(e, t.x, t.y, m)) e.path = null;
+      return;
+    }
+    e.path = null;
+    this.look(e, t.x, t.y);
+    if (e.cd > 0) return;
+    e.cd = e.def.attack.cd;
+    e.strikeAt = this.tick;
+    this.emit({ t: 'strike', id: e.id });
+    t.target = e.id;
+    t.chased = true;
+    this.harm(t, this.power(e) * (e.def.worker ? 3 : 1), null);
+  }
+
+  private spill(t: Entity): void {
+    this.vanish(t);
+    this.emit({ t: 'spill', x: t.x, y: t.y });
+    const n = this.spawn('uzelok', CALM, t.x, t.y);
+    n.amount = t.def.meat ?? 60;
+  }
+
+  private stepBeast(e: Entity): void {
+    const t = e.target ? this.get(e.target) : undefined;
+    const since = this.tick - e.hitAt;
+    if (e.chased && since > 160) {
+      e.chased = false;
+      e.target = 0;
+      e.orders = [];
+    }
+    if (e.chased && t) {
+      if (e.has('butt')) {
+        if (this.gap(e, t) > 0.5) {
+          if (!e.orders.length || since % 10 === 0) e.orders = [{ t: 'move', x: t.x, y: t.y }];
+        } else {
+          e.orders = [];
+          this.look(e, t.x, t.y);
+          if (e.cd <= 0) {
+            e.cd = 1.6;
+            e.strikeAt = this.tick;
+            this.emit({ t: 'strike', id: e.id });
+            this.harm(t, e.maxHp > 100 ? 11 : 5, null);
+          }
+        }
+      } else if (since === 1) {
+        const d = hypot(e.x - t.x, e.y - t.y) || 1;
+        e.path = null;
+        e.repath = 0;
+        e.orders = [{ t: 'move', x: Math.max(3, Math.min(this.grid.w - 3, e.x + ((e.x - t.x) / d) * 3.4)), y: Math.max(3, Math.min(this.grid.h - 3, e.y + ((e.y - t.y) / d) * 3.4)) }];
+      }
+      return;
+    }
+    if (e.orders.length || (this.night && this.rules.cycle) || (this.tick + e.id * 37) % 140) return;
+    const a = (e.id * 2.4 + this.tick * 0.013) % 6.28;
+    e.orders = [{ t: 'move', x: e.homeX + cos(a) * 2, y: e.homeY + sin(a) * 2 }];
+  }
+
+  herd(id: string, x: number, y: number, n: number): void {
+    for (let i = 0; i < n; i++) this.spawn(id, CALM, x + cos(i * 2.4) * (0.6 + i * 0.35), y + sin(i * 2.4) * (0.6 + i * 0.35));
+    this.herds.push({ def: id, x, y, n, at: this.tick + HERD_EVERY });
+  }
+
+  private stepHerds(): void {
+    for (const h of this.herds) {
+      if (this.tick < h.at) continue;
+      h.at = this.tick + HERD_EVERY;
+      let left = 0;
+      for (const e of this.list) if (!e.dead && e.def.id === h.def && hypot(e.x - h.x, e.y - h.y) < 12) left++;
+      if (left < h.n && this.grid.walk(h.x, h.y)) this.spawn(h.def, CALM, h.x, h.y);
+    }
+  }
+
+  tree(x: number, y: number, max: number, taken?: Set<number>): number {
+    const { grid } = this;
+    const cx = Math.floor(x);
+    const cy = Math.floor(y);
+    let best = -1;
+    let bd = max;
+    for (let r = 0; r <= Math.min(max, bd + 1); r++)
+      for (let oy = -r; oy <= r; oy++)
+        for (let ox = -r; ox <= r; ox += Math.abs(oy) === r ? 1 : Math.max(1, r * 2)) {
+          const tx = cx + ox;
+          const ty = cy + oy;
+          if (!grid.inside(tx, ty)) continue;
+          const i = ty * grid.w + tx;
+          if (!grid.wood[i] || this.barred.has(i)) continue;
+          if (!grid.open(tx + 1, ty) && !grid.open(tx - 1, ty) && !grid.open(tx, ty + 1) && !grid.open(tx, ty - 1)) continue;
+          const d = hypot(tx + 0.5 - x, ty + 0.5 - y) + (taken?.has(i) ? 1.5 : 0);
+          if (d < bd) {
+            bd = d;
+            best = i;
+          }
+        }
+    return best;
+  }
+
+  private source(e: Entity, res: Res, max: number): Order | null {
+    if (res === 'les') {
+      const taken = new Set<number>();
+      for (const o of this.list) {
+        const q = o.orders[0];
+        if (o !== e && q?.t === 'gather' && q.cell !== undefined) taken.add(q.cell);
+      }
+      const cell = this.tree(e.x, e.y, max, taken);
+      return cell < 0 ? null : { t: 'gather', id: 0, cell };
+    }
+    const n = this.findNode(e.x, e.y, res, max);
+    if (res === 'kuk') return n ? { t: 'gather', id: n.id } : null;
+    let best: Entity | null = null;
+    let bd = n ? hypot(n.x - e.x, n.y - e.y) - 6 : max;
+    for (const b of this.list) {
+      if (b.dead || !b.has('beast')) continue;
+      const d = hypot(b.x - e.x, b.y - e.y);
+      if (d < bd) {
+        bd = d;
+        best = b;
+      }
+    }
+    return best ? { t: 'hunt', id: (best as Entity).id } : n ? { t: 'gather', id: n.id } : null;
+  }
+
+  jobOf(e: Entity): Res | null {
+    const o = e.orders[0];
+    if (o?.t === 'hunt') return 'eda';
+    if (o?.t !== 'gather') return null;
+    return o.cell !== undefined ? 'les' : (this.get(o.id)?.def.res ?? (RES.includes(e.tag as Res) ? (e.tag as Res) : null));
+  }
+
+  send(e: Entity, res: Res, max = 26): boolean {
+    const o = this.source(e, res, max);
+    if (!o) return false;
+    this.give(e, o);
+    return true;
   }
 
   office(owner: number, x = 0, y = 0): Entity | undefined {
@@ -1265,9 +1501,11 @@ export class World {
       mix(e.xp);
     }
     mix(this.rng.state);
+    mix(this.felled);
     for (const p of this.players) {
       mix(p.kuk);
-      mix(p.pyl);
+      mix(p.les);
+      mix(p.eda);
       mix(p.food);
     }
     return h >>> 0;
@@ -1284,7 +1522,7 @@ export class World {
 
   callIn(hall: Entity): string | null {
     const free = this.mine(hall.owner)
-      .filter((e) => e.def.worker && (!e.orders.length || e.orders[0].t === 'gather'))
+      .filter((e) => e.def.worker && (!e.orders.length || e.orders[0].t === 'gather' || e.orders[0].t === 'hunt'))
       .sort((a, b) => Number(!!a.carry) - Number(!!b.carry) || hypot(a.x - hall.x, a.y - hall.y) - hypot(b.x - hall.x, b.y - hall.y))[0];
     return free ? this.sit(free) : 'Свободных батраканов нет';
   }
@@ -1389,7 +1627,7 @@ export class World {
       else
         for (const e of us) {
           const c = e.orders[0];
-          if (c && c.t !== 'paper' && c.t !== 'gather') continue;
+          if (c && c.t !== 'paper' && c.t !== 'gather' && c.t !== 'hunt') continue;
           const s = shops.sort((a, b) => hypot(a.x - e.x, a.y - e.y) - hypot(b.x - e.x, b.y - e.y))[0];
           e.orders.unshift({ t: 'swap', id: s.id });
           e.path = null;
@@ -1407,7 +1645,7 @@ export class World {
     let best: Entity | undefined;
     let bd = max;
     for (const n of this.list) {
-      if (n.dead || n.def.res !== res || n.amount <= 0) continue;
+      if (n.dead || n.def.res !== res || n.amount <= 0 || this.shut.has(n.id)) continue;
       const d = hypot(n.x - x, n.y - y);
       if (d < bd) {
         bd = d;
@@ -1418,9 +1656,19 @@ export class World {
   }
 
   autoGather(e: Entity): void {
-    const res: Res = e.tag === 'pyl' ? 'pyl' : 'kuk';
-    const n = this.findNode(e.x, e.y, res, 24) ?? this.findNode(e.x, e.y, res === 'kuk' ? 'pyl' : 'kuk', 24);
-    if (n) e.orders = [{ t: 'gather', id: n.id }];
+    const n: Record<Res, number> = { kuk: 0, les: 0, eda: 0 };
+    for (const o of this.list) {
+      const r = !o.dead && o !== e && o.owner === e.owner && o.def.worker ? this.jobOf(o) : null;
+      if (r) n[r]++;
+    }
+    const order = [...RES].sort((a, b) => n[a] / SHARE[a] - n[b] / SHARE[b]);
+    if (RES.includes(e.tag as Res)) order.unshift(e.tag as Res);
+    for (const r of order) {
+      const o = this.source(e, r, 24);
+      if (!o) continue;
+      e.orders = [o];
+      return;
+    }
   }
 
   private stepBuilding(e: Entity): void {
@@ -1465,7 +1713,7 @@ export class World {
     for (let r = 0; r < 12; r++)
       for (let oy = -r; oy <= r; oy++)
         for (let ox = -r; ox <= r; ox++) {
-          if (Math.max(Math.abs(ox), Math.abs(oy)) !== r || !this.grid.clear(bx + ox, by + oy, s)) continue;
+          if (Math.max(Math.abs(ox), Math.abs(oy)) !== r || !this.grid.clear(bx + ox, by + oy, s) || !this.grid.even(bx + ox, by + oy, s)) continue;
           e.x = bx + ox;
           e.y = by + oy;
           e.rolling = false;
@@ -1587,9 +1835,11 @@ export class World {
     };
   }
 
-  private sendTo(e: Entity, r: { x: number; y: number; id: number }): void {
+  private sendTo(e: Entity, r: { x: number; y: number; id: number; cell?: number }): void {
     const t = r.id ? this.get(r.id) : undefined;
-    if (t && t.def.res && e.def.worker) e.orders = [{ t: 'gather', id: t.id }];
+    if (r.cell !== undefined && e.def.worker && this.grid.wood[r.cell]) e.orders = [{ t: 'gather', id: 0, cell: r.cell }];
+    else if (t?.has('beast') && e.def.worker) e.orders = [{ t: 'hunt', id: t.id }];
+    else if (t && t.def.res && e.def.worker) e.orders = [{ t: 'gather', id: t.id }];
     else e.orders = [{ t: 'move', x: r.x, y: r.y }];
   }
 
@@ -1626,6 +1876,11 @@ export class World {
             break;
           }
     for (const p of this.players) this.faction(p);
+    if (this.herds.length) this.stepHerds();
+    if (this.tick % 1200 === 0) {
+      this.barred.clear();
+      this.shut.clear();
+    }
     if (this.rules.skirmish && this.tick > 60) {
       const alive = (o: number) => this.list.some((e) => !e.dead && e.isBuilding && e.owner === o);
       if (!alive(FOE)) this.finish(true, 'Противник остался без построек и без планов.');
@@ -1679,21 +1934,21 @@ export class World {
 
   canPay(owner: number, c: Cost | undefined): string | null {
     const p = this.players[owner];
-    if ((c?.kuk ?? 0) > p.kuk) return 'Не хватает кукичей';
-    if ((c?.pyl ?? 0) > p.pyl) return 'Не хватает пыльцы';
+    for (const r of RES) if ((c?.[r] ?? 0) > p[r]) return `Не хватает ${OF_RES[r]}`;
     return null;
   }
 
   private pay(owner: number, c: Cost | undefined): void {
     const p = this.players[owner];
-    p.kuk -= c?.kuk ?? 0;
-    p.pyl -= c?.pyl ?? 0;
+    for (const r of RES) p[r] -= c?.[r] ?? 0;
   }
 
   canPlace(id: string, x: number, y: number): boolean {
     const d = def(id);
     const half = d.size! % 2 ? 0.5 : 0;
-    return this.grid.clear(Math.round(x - half) + half, Math.round(y - half) + half, d.size!);
+    const bx = Math.round(x - half) + half;
+    const by = Math.round(y - half) + half;
+    return this.grid.clear(bx, by, d.size!) && this.grid.even(bx, by, d.size!);
   }
 
   private place(e: Entity, id: string, x: number, y: number): string | null {
@@ -1713,6 +1968,12 @@ export class World {
   }
 
   interact(e: Entity, t: Entity): void {
+    if (t.def.id === 'uzelok') {
+      e.hp = Math.min(e.maxHp, e.hp + t.amount * 1.5);
+      this.emit({ t: 'pick', what: 'uzelok', x: t.x, y: t.y });
+      this.take(t, null, true);
+      return;
+    }
     if (t.kok === 2) {
       this.hire(e, t);
       return;
@@ -1837,8 +2098,9 @@ export class World {
     const t = tid ? this.get(tid) : undefined;
     const us = ids.map((i) => this.get(i)).filter((e): e is Entity => !!e && e.owner === owner);
     const units = us.filter((e) => e.isUnit);
+    const wood = t ? undefined : this.woodAt(x, y);
     if (!units.length) {
-      for (const b of us) if (b.def.trains) b.rally = { x: t ? t.x : x, y: t ? t.y : y, id: t?.def.res ? t.id : 0 };
+      for (const b of us) if (b.def.trains) b.rally = { x: t ? t.x : x, y: t ? t.y : y, id: t?.def.res || t?.has('beast') ? t.id : 0, cell: t ? undefined : wood };
       return 'rally';
     }
     if (t) {
@@ -1849,9 +2111,18 @@ export class World {
       if (t.def.res) {
         const w = units.filter((e) => e.def.worker);
         for (const e of w) this.give(e, { t: 'gather', id: t.id }, queue);
-        const rest = units.filter((e) => !e.def.worker).map((e) => e.id);
-        this.move(rest, x, y, false, queue);
+        const rest = units.filter((e) => !e.def.worker);
+        if (t.def.id === 'uzelok' && rest.length && !w.length) {
+          const hurt = [...rest].sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp || a.id - b.id)[0];
+          this.give(hurt, { t: 'use', id: t.id }, queue);
+          return 'use';
+        }
+        this.move(rest.map((e) => e.id), x, y, false, queue);
         return w.length ? 'gather' : 'move';
+      }
+      if (t.has('beast')) {
+        for (const e of units) if (e.def.attack) this.give(e, { t: 'hunt', id: t.id }, queue);
+        return 'gather';
       }
       if (t.kok === 2 || t.has('koksha')) {
         const best = [...units].sort((a, b) => hypot(a.x - t.x, a.y - t.y) - hypot(b.x - t.x, b.y - t.y))[0];
@@ -1885,8 +2156,28 @@ export class World {
         return 'move';
       }
     }
+    const cutters = wood === undefined ? [] : units.filter((e) => e.def.worker);
+    if (cutters.length) {
+      const taken = new Set<number>();
+      for (const e of cutters) {
+        const cell = taken.size ? this.tree(x, y, 6, taken) : wood!;
+        taken.add(cell < 0 ? wood! : cell);
+        this.give(e, { t: 'gather', id: 0, cell: cell < 0 ? wood! : cell }, queue);
+      }
+      this.move(units.filter((e) => !e.def.worker).map((e) => e.id), x, y, false, queue);
+      return 'gather';
+    }
     this.move(units.map((e) => e.id), x, y, false, queue);
     return 'move';
+  }
+
+  private woodAt(x: number, y: number): number | undefined {
+    const { grid } = this;
+    const cx = Math.floor(x);
+    const cy = Math.floor(y);
+    if (!grid.inside(cx, cy) || !grid.wood[cy * grid.w + cx]) return undefined;
+    const near = this.tree(x, y, 4);
+    return near < 0 ? cy * grid.w + cx : near;
   }
 
   buildAt(worker: Entity, id: string, x: number, y: number, queue = false): string | null {
@@ -1972,15 +2263,13 @@ export class World {
     if (!j) return;
     b.queue.splice(i, 1);
     const c = j.revive ? { kuk: 60 } : this.costOf(j.def);
-    this.players[b.owner].kuk += c?.kuk ?? 0;
-    this.players[b.owner].pyl += c?.pyl ?? 0;
+    for (const r of RES) this.players[b.owner][r] += (c as Cost)?.[r] ?? 0;
   }
 
   scrap(b: Entity): void {
     if (b.built >= 1) return;
     const c = b.def.cost;
-    this.players[b.owner].kuk += Math.round((c?.kuk ?? 0) * 0.75);
-    this.players[b.owner].pyl += Math.round((c?.pyl ?? 0) * 0.75);
+    for (const r of RES) this.players[b.owner][r] += Math.round((c?.[r] ?? 0) * 0.75);
     this.take(b, null, true);
   }
 

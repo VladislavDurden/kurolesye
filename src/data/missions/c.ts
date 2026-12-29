@@ -39,7 +39,7 @@ const recalled = (m: Mission, x: number, y: number): void => {
 };
 
 export const m9: MissionDef = {
-  id: 'm9', n: 9, title: 'Вопрос Истукануса', place: 'Гремучая поляна', theme: 'forest', sides: ['grove', 'wild'],
+  id: 'm9', n: 9, title: 'Вопрос Истукануса', place: 'Гремучая поляна', theme: 'forest', sides: ['grove', 'wild'], sky: { at: 50 },
   brief: [
     'Запись девятая. Имена раздаёт Истуканус. Он прочёл мою летопись и дал имя пустому месту. С тех пор пустое место ходит.',
     'Осмагр идёт к Истуканусу, чтобы имена остались у него одного. С ним идут Опечатки: вы, только с ошибкой.',
@@ -50,7 +50,8 @@ export const m9: MissionDef = {
   side: { goal: 'Не дайте Истуканусу потерять больше половины коры', gift: 'Истуканус назовёт ваше войско по именам, и первый раскол Осмагра не подействует' },
   map() {
     const p = new Painter(76, 76, T.grass, 91);
-    p.border(3, T.tree).scatter(T.tree, 50, 1, 2.4, [[38, 38, 15]]).disc(38, 38, 12, T.grass);
+    p.border(3, T.tree).scatter(T.tree, 30, 1, 2.2, [[38, 38, 16], [28, 43, 12]]);
+    p.grove([[18, 16], [28, 24]], 2.4).grove([[52, 60], [60, 50]], 2.2).grove([[6, 48], [14, 52]], 2).ridge([[48, 25], [56, 19]], 1.4).ridge([[62, 28], [68, 25]], 1.2).ridge([[42, 56], [46, 64]], 1.3).ridge([[14, 30], [20, 36]], 1.2).pocket(12, 38, 1.7).disc(38, 38, 12, T.grass);
     p.road([[38, 38], [72, 38]], 1.5, T.path, [T.grass, T.tree]).road([[38, 38], [38, 4]], 1.5, T.path, [T.grass, T.tree]).road([[38, 38], [10, 68]], 1.5, T.path, [T.grass, T.tree]);
     return p;
   },
@@ -58,8 +59,13 @@ export const m9: MissionDef = {
     const w = m.w;
     m.begin(36, 42);
     w.players[HUMAN].kuk = 600;
-    w.players[HUMAN].pyl = 350;
+    w.players[HUMAN].eda = 350;
+    w.players[HUMAN].les = 350;
     m.add('istukan', HUMAN, 38.5, 35.5);
+    m.add('yablonya', CALM, 12, 38);
+    w.herd('ovca', 30, 32, 3);
+    w.herd('zayac', 24, 56, 2);
+    w.herd('kaban', 50, 46, 1);
     groveBase(m, 32, 42, true);
     m.add('pyhun', HUMAN, 46, 37);
     m.add('pyhun', HUMAN, 38, 27);
@@ -192,7 +198,7 @@ const finish = (m: Mission): void => {
 };
 
 export const m10: MissionDef = {
-  id: 'm10', n: 10, title: 'Равновесие', place: 'Пустое место на карте', theme: 'swamp', sides: ['grove', 'wild'],
+  id: 'm10', n: 10, title: 'Равновесие', place: 'Пустое место на карте', theme: 'swamp', sides: ['grove', 'wild'], sky: { at: 0, day: 240, dark: 90 },
   side: { goal: 'Пусть Акакий войдёт в болото первым, раньше всего войска', gift: 'на полях летописи появится отдельная строка про Акакия' },
   brief: [
     'Запись последняя. Место, где сидит Осмагр, на картах не обозначено. Я сам его не обозначил, потому что [клякса].',
@@ -202,7 +208,8 @@ export const m10: MissionDef = {
   ink: ['боюсь'],
   map() {
     const p = new Painter(94, 70, T.grass, 101);
-    p.border(3, T.tree).scatter(T.tree, 40, 1, 2.2, [[14, 35, 14], [80, 35, 13], [48, 35, 14]]);
+    p.border(3, T.tree).scatter(T.tree, 26, 1, 2.2, [[14, 35, 14], [80, 35, 15], [48, 35, 14]]);
+    p.grove([[28, 14], [34, 22]], 2.2).grove([[28, 56], [34, 49]], 2.2).ridge([[58, 16], [66, 21]], 1.3).ridge([[58, 54], [66, 49]], 1.3).pocket(20, 58, 1.7);
     p.disc(48, 35, 13, T.mud).disc(43, 28, 2.4, T.water).disc(50, 42, 2.6, T.water).disc(54, 30, 2.2, T.water).disc(44, 44, 1.8, T.water);
     p.rect(46, 3, 3, 18, T.water).rect(46, 50, 3, 17, T.water).road([[16, 35], [36, 35]], 1.6, T.path, [T.grass, T.tree]).road([[60, 35], [80, 35]], 1.6, T.stone, [T.grass, T.tree]).disc(80, 35, 11, T.stone, 0.6, [T.grass, T.tree]);
     return p;
@@ -211,8 +218,12 @@ export const m10: MissionDef = {
     const w = m.w;
     m.begin(16, 35);
     w.rules.croak = 4;
-    w.players[HUMAN].kuk = 800;
-    w.players[HUMAN].pyl = 500;
+    w.players[HUMAN].kuk = 900;
+    m.add('yablonya', CALM, 20, 58);
+    w.herd('ovca', 28, 28, 3);
+    w.herd('kaban', 30, 44, 1);
+    w.players[HUMAN].eda = 500;
+    w.players[HUMAN].les = 500;
     groveBase(m, 13, 35, true);
     m.add('kuhnya', HUMAN, 17, 46);
     m.add('kuhnya', HUMAN, 13, 47);
@@ -249,7 +260,7 @@ export const m10: MissionDef = {
     m.group(['bankir', 'bankir', 'gromik', 'gromik', 'korova', 'polenych', 'klerk'], FOE, 68, 30, { ink: true });
     m.group(['bankir', 'bankir', 'gromik', 'gromik', 'korova', 'polenych', 'klerk'], FOE, 68, 41, { ink: true });
     m.group(['bitub', 'bitub', 'bitub', 'vedma', 'vedma', 'vedma', 'bankir', 'polenych', 'polenych'], FOE, 76, 35, { ink: true });
-    const hp = [4200, 5200, 6600][w.diff];
+    const hp = [3900, 4700, 6200][w.diff];
     m.add('osmagr', FOE, 82, 35, { tag: 'osmagr', face: -1.57, maxHp: hp, hp });
     m.add('spoon', CALM, 80, 24);
     m.vars.wave = 0;

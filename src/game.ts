@@ -120,7 +120,7 @@ export class Game {
     loadKeys(this.save.keys);
     this.hud = new Hud(this, this.root);
     this.menu = new Menu(this, document.getElementById('screen')!);
-    this.view.res = this.save.res;
+    this.view.gfx = this.save.gfx;
     this.sound.volFx = this.save.fx;
     this.sound.volMusic = this.save.music;
     const faces = [...Object.keys(UNITS), 'artem', 'diktor', 'zapis'];
@@ -653,7 +653,7 @@ export class Game {
     this.lastClick = { t: now, id: t.id, n: this.lastClick.id === t.id && now - this.lastClick.t < 1500 ? this.lastClick.n + 1 : 1 };
     if (again && t.owner === this.me && this.lastClick.n === 2) {
       const ids = w.mine(this.me, t.def.id).filter((e) => {
-        const [sx, sy] = this.view.project(e.x, 0.5, e.y);
+        const [sx, sy] = this.view.project(e.x, this.view.height(e.x, e.y) + 0.5, e.y);
         return sx > 0 && sy > 0 && sx < window.innerWidth && sy < panelTop();
       });
       this.select(ids.map((e) => e.id));
@@ -861,6 +861,11 @@ export class Game {
             this.sound.play('pick');
           }
           break;
+        case 'chop':
+        case 'felled':
+        case 'spill':
+          if (seen(e.x, e.y)) this.sound.play(e.t);
+          break;
         case 'myak':
         case 'drop':
           if (e.owner === this.me && seen(e.x, e.y)) this.sound.play('drop');
@@ -1052,8 +1057,8 @@ export class Game {
       const e = w.get(id);
       const mate = e && e.def.pairWith ? w.get(e.pair) : undefined;
       if (e && mate && e.id < mate.id + (this.sel.has(mate.id) ? 0 : 1e9)) {
-        const a = this.view.project(e.x, 0.4, e.y);
-        const b = this.view.project(mate.x, 0.4, mate.y);
+        const a = this.view.project(e.x, this.view.height(e.x, e.y) + 0.4, e.y);
+        const b = this.view.project(mate.x, this.view.height(mate.x, mate.y) + 0.4, mate.y);
         c.strokeStyle = w.pairState(e) > 0 ? '#8fe08a99' : '#ff8b7899';
         c.setLineDash([5, 5]);
         c.lineWidth = 2;
@@ -1064,7 +1069,7 @@ export class Game {
         c.setLineDash([]);
       }
       if (e?.rally && e.owner === this.me) {
-        const b = this.view.project(e.rally.x, 0.1, e.rally.y);
+        const b = this.view.project(e.rally.x, this.view.height(e.rally.x, e.rally.y) + 0.1, e.rally.y);
         c.fillStyle = '#8fe08a';
         c.beginPath();
         c.moveTo(b[0], b[1]);
@@ -1109,7 +1114,7 @@ export class Game {
     }
     for (const o of this.orderMark) {
       o.t -= dt;
-      const [x, y] = this.view.project(o.x, 0.1, o.y);
+      const [x, y] = this.view.project(o.x, this.view.height(o.x, o.y) + 0.1, o.y);
       const r = 5 + o.t * 26;
       c.strokeStyle = o.bad ? '#ff7a6a' : '#8fe08a';
       c.lineWidth = 2;
@@ -1126,7 +1131,9 @@ export class Game {
         c.lineWidth = 2;
         c.beginPath();
         for (let i = 0; i <= 28; i++) {
-          const p = this.view.project(gx + Math.cos(i * 0.2244) * a.radius, 0.1, gy + Math.sin(i * 0.2244) * a.radius);
+          const px = gx + Math.cos(i * 0.2244) * a.radius;
+          const py = gy + Math.sin(i * 0.2244) * a.radius;
+          const p = this.view.project(px, this.view.height(px, py) + 0.1, py);
           c.lineTo(p[0], p[1]);
         }
         c.stroke();

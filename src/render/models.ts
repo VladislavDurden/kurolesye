@@ -1,5 +1,7 @@
-import type * as THREE from 'three';
+import { ConeGeometry, TorusGeometry } from 'three';
+import * as THREE from 'three';
 import { Builder, PART } from './builder';
+import { beastModels } from './beasts';
 import { draftModels } from './models3';
 
 const { head, armL, armR, spin, float, sway, wing } = PART;
@@ -29,7 +31,13 @@ const man = (b: Builder, o: Man): number => {
   b.eyes(0.08, y + 0.04, 0.16, 0.05, { sad: o.sad });
   if (o.smile) b.box(0.22, 0.085, 0.05, 0xffffff, 0, y - 0.09, 0.17, { part: head });
   else b.box(0.1, 0.025, 0.04, 0x40202a, 0, y - 0.09, 0.18, { part: head });
-  b.arms(o.coat, 0.29 * w, top - 0.05, 0.42 * h, 0.065);
+  b.arms(o.coat, 0.29 * w, top - 0.05, 0.42 * h, 0.065, o.skin);
+  b.cyl(0.09, 0.11, 0.12, o.skin, 0, top + 0.02, 0);
+  b.cyl(0.15 * w, 0.23 * w, 0.08, o.coat, 0, top - 0.02, 0);
+  b.box(0.1, 0.075, 0.03, 0xf0c14a, 0, hip + 0.2 * h, 0.275 * w);
+  b.ball(0.038, o.skin, 0, y - 0.025, 0.205, { part: head, s: [1, 0.95, 1.1] });
+  for (const s of [-1, 1]) b.ball(0.05, o.skin, s * 0.2, y, 0, { part: head, s: [0.5, 1, 0.8] });
+  for (let i = 0; i < 2; i++) b.ball(0.02, 0xf0c14a, 0, hip + (0.32 + i * 0.11) * h, (0.262 - i * 0.012) * w);
   if (o.hair !== undefined) b.dome(0.215, o.hair, 0, y + 0.02, -0.03, { part: head });
   return y;
 };
@@ -606,7 +614,15 @@ const M: Record<string, Make> = {
     b.cyl(1.35, 1.85, 1.9, 0x7a5636, 0, 0.95, 0, { seg: 9 });
     b.cyl(1.3, 1.3, 0.08, 0xd9b27c, 0, 1.92, 0, { seg: 9 });
     b.cyl(0.8, 0.8, 0.1, 0xb98f52, 0, 1.93, 0, { seg: 9 });
-    for (let i = 0; i < 6; i++) b.cone(0.4, 1.3, 0x6b4a2e, Math.sin(i * 1.05) * 1.75, 0.24, Math.cos(i * 1.05) * 1.75, { rx: 1.2 * Math.cos(i * 1.05), rz: -1.2 * Math.sin(i * 1.05), seg: 5 });
+    for (let i = 0; i < 6; i++) {
+      const a = i * 1.047 + 0.52;
+      b.cone(0.42, 1.5, 0x6b4a2e, Math.sin(a) * 1.95, 0.16, Math.cos(a) * 1.95, { rx: 1.42 * Math.cos(a), rz: -1.42 * Math.sin(a), seg: 5, rough: 0.08 });
+    }
+    for (let i = 0; i < 18; i++) {
+      const a = i * 0.349 + 0.17;
+      b.cyl(0.05, 0.1, 1.7, i % 2 ? 0x694829 : 0x8a6442, Math.sin(a) * 1.57, 0.92, Math.cos(a) * 1.57, { rx: -0.26 * Math.cos(a), rz: 0.26 * Math.sin(a) });
+    }
+    for (const r of [1.15, 0.55, 0.3]) b.raw(new Torus(r, 0.018), 0xa87a48, 0, 1.97, 0, { rx: 1.57 });
     b.box(0.7, 1, 0.2, 0x2b1a12, 0, 0.5, 1.58, { rx: -0.2 });
     b.ball(0.07, 0xffd166, 0.2, 0.5, 1.72, { glow: true, seg: 5 });
     for (const [x, z, r, h] of [[-0.6, -0.3, 0.8, 0.9], [0.7, -0.5, 0.6, 0.6], [0.1, 0.6, 0.42, 0.4]]) {
@@ -723,6 +739,8 @@ const M: Record<string, Make> = {
     b.cyl(1.75, 1.8, 1.1, 0xf2e6cf, 0, 0.75, 0, { seg: 12 });
     for (let i = 0; i < 6; i++) b.box(0.4, 1.12, 0.1, 0xffffff, Math.sin(i * 1.047) * 1.76, 0.75, Math.cos(i * 1.047) * 1.76, { ry: i * 1.047, team: true });
     b.cone(2, 1.7, 0xffffff, 0, 2.15, 0, { seg: 12, team: true });
+    for (let i = 0; i < 18; i++) b.ball(0.2, i % 2 ? 0xf2e6cf : 0xffd23f, Math.sin(i * 0.349) * 1.92, 1.3, Math.cos(i * 0.349) * 1.92, { s: [0.85, 1, 0.35], ry: i * 0.349 });
+    for (let i = 0; i < 8; i++) b.ball(0.06, i % 2 ? 0xff8a5a : 0xffe27a, Math.sin(i * 0.785 + 0.4) * 1.86, 1.02, Math.cos(i * 0.785 + 0.4) * 1.86, { glow: true });
     b.cone(1.2, 1.05, 0xf2e6cf, 0, 2.56, 0, { seg: 12 });
     b.cyl(0.05, 0.05, 1, 0x6b4a2e, 0, 3.3, 0);
     b.box(0.6, 0.3, 0.03, 0xffd23f, 0.3, 3.6, 0);
@@ -770,7 +788,9 @@ const M: Record<string, Make> = {
   },
 
   logovo(b) {
-    b.dome(1.9, 0x4a4258, 0, 0, 0, { s: [1, 0.9, 1], seg: 9 });
+    b.dome(1.9, 0x4a4258, 0, 0, 0, { s: [1, 0.9, 1], rough: 0.05 });
+    for (let i = 0; i < 9; i++) b.crag(0.34, 0x6a6076, Math.sin(i * 0.7 + 0.75) * 1.85, 0.08, Math.cos(i * 0.7 + 0.75) * 1.85, { ry: i });
+    for (const [x, y, z] of [[-1.1, 1.2, 0.8], [0.5, 1.6, 0.4], [-0.6, 1.5, -0.8], [1.2, 0.95, -0.6]]) b.leaf(0.34, 0x5f7a4a, x, y, z, { s: [1.2, 0.35, 1.1] });
     b.dome(1.1, 0x5a5068, 0.8, 0, 0.9, { s: [1, 0.9, 1] });
     b.box(0.8, 1.1, 0.5, 0x15101c, -0.2, 0.5, 1.6);
     for (let i = 0; i < 3; i++) b.box(0.06, 0.9, 0.06, 0xd6d0c0, -0.2 + (i - 1) * 0.22, 2.3, 0);
@@ -837,10 +857,11 @@ const M: Record<string, Make> = {
     b.cyl(0.1, 0.08, 0.2, 0xd9a441, -0.5, 0.9, 0.86);
   },
   duplo(b) {
-    b.cyl(0.8, 1.2, 2.6, 0x5c4a3a, 0, 1.3, 0, { seg: 8 });
+    b.cyl(0.8, 1.2, 2.6, 0x5c4a3a, 0, 1.3, 0, { rough: 0.05 });
+    for (let i = 0; i < 12; i++) b.cyl(0.05, 0.09, 2.3, 0x4b3b2d, Math.sin(i * 0.52 + 0.26) * 0.98, 1.2, Math.cos(i * 0.52 + 0.26) * 0.98, { rx: -0.15 * Math.cos(i * 0.52 + 0.26), rz: 0.15 * Math.sin(i * 0.52 + 0.26) });
     b.ball(0.5, 0x1c1410, 0, 1.3, 0.72, { s: [0.8, 1.1, 0.5], seg: 8 });
     b.eyes(0.14, 1.34, 0.9, 0.08, { part: 0, c: 0xffe27a });
-    for (const [x, y, z, r] of [[-0.6, 2.9, 0, 0.7], [0.6, 3.1, -0.2, 0.8], [0, 3.4, 0.3, 0.7]]) b.ball(r, 0x3f6a4a, x, y, z, { part: sway, piv: [0, 0, 0] });
+    for (const [x, y, z, r] of [[-0.6, 2.9, 0, 0.7], [0.6, 3.1, -0.2, 0.8], [0, 3.4, 0.3, 0.7], [-0.2, 3, -0.6, 0.6], [0.9, 2.7, 0.4, 0.45]]) b.leaf(r, r > 0.65 ? 0x3f6a4a : 0x4d7a56, x, y, z, { part: sway });
   },
   korchma(b) {
     b.box(2.2, 1.6, 2, 0x6b4a2e, 0, 0.8, 0);
@@ -904,13 +925,15 @@ const M: Record<string, Make> = {
     b.cone(0.24, 0.6, 0xff8a3d, 0, 1.3, 0, { glow: true, part: sway });
   },
   yablonya(b) {
-    b.cyl(0.2, 0.34, 1, 0x6b4a2e, 0, 0.5, 0);
-    for (const [x, y, z, r] of [[0, 1.5, 0, 0.8], [-0.6, 1.2, 0.2, 0.5], [0.6, 1.25, -0.1, 0.55], [0.1, 1.2, 0.55, 0.45]]) b.ball(r, 0x5f9a4a, x, y, z, { part: sway, piv: [0, 0, 0] });
-    for (const [x, y, z] of [[-0.6, 1.3, 0.6], [0.2, 1.5, 0.74], [0.7, 1.2, 0.4], [-0.3, 1.9, 0.5], [0.4, 1.9, 0.5], [0, 1, 0.95]]) {
-      b.ball(0.16, 0xd8342e, x, y, z, { seg: 6 });
-      b.ball(0.09, 0xfff0c4, x + 0.09, y + 0.02, z + 0.09, { seg: 5 });
+    b.cyl(0.18, 0.32, 1.1, 0x6b4a2e, 0, 0.5, 0, { rough: 0.06 });
+    for (const a of [0.6, 2.5, 4.4]) b.cone(0.11, 0.6, 0x5f4128, Math.sin(a) * 0.28, 0.08, Math.cos(a) * 0.28, { rx: Math.cos(a) * 1.15, rz: -Math.sin(a) * 1.15, seg: 4 });
+    for (const [x, y, z, r, c] of [[0, 1.55, 0, 0.72, 0x5f9a4a], [-0.55, 1.25, 0.2, 0.48, 0x558d42], [0.58, 1.3, -0.1, 0.52, 0x68a552], [0.1, 1.25, 0.52, 0.45, 0x5f9a4a], [-0.2, 1.3, -0.5, 0.5, 0x4e833d], [0.15, 1.95, 0.1, 0.42, 0x74b05a]]) b.leaf(r, c, x, y, z, { part: sway });
+    for (const [x, y, z] of [[-0.6, 1.3, 0.62], [0.2, 1.5, 0.76], [0.8, 1.2, 0.36], [-0.3, 1.95, 0.5], [0.45, 1.95, 0.42], [0, 1, 0.94]]) {
+      b.ball(0.16, 0xd8342e, x, y, z, { part: sway, gloss: 0.7 });
+      b.ball(0.09, 0xfff0c4, x + 0.09, y + 0.02, z + 0.09, { part: sway });
+      b.cyl(0.012, 0.012, 0.12, 0x5a3a20, x, y + 0.18, z, { seg: 3, part: sway });
     }
-    for (const [x, z] of [[-0.8, 0.8], [0.8, 0.8], [0.9, -0.6]]) b.ball(0.15, 0xc23b3b, x, 0.12, z, { seg: 6 });
+    for (const [x, z] of [[-0.8, 0.8], [0.8, 0.8], [0.9, -0.6]]) b.ball(0.15, 0xc23b3b, x, 0.12, z, { gloss: 0.7 });
   },
   polyana(b) {
     b.cyl(1.1, 1.2, 0.12, 0x6a8a4a, 0, 0.06, 0, { seg: 10 });
@@ -944,27 +967,62 @@ const M: Record<string, Make> = {
   },
 
   tree1(b) {
-    b.cyl(0.14, 0.26, 1.3, 0xcdbfa8, 0, 0.65, 0, { seg: 6 });
-    b.dome(0.85, 0x3f7f86, 0, 1.2, 0, { s: [1, 0.75, 1], part: sway, piv: [0, 0, 0], seg: 7 });
-    b.cyl(0.82, 0.3, 0.12, 0x8fb0a4, 0, 1.18, 0, { seg: 7 });
-    for (const a of [0.5, 2.4, 4.4]) b.ball(0.11, 0xbfe6d0, Math.sin(a) * 0.5, 1.62, Math.cos(a) * 0.5, { s: [1, 0.6, 1], seg: 5, glow: true });
+    b.cyl(0.13, 0.25, 1.35, 0xcdbfa8, 0, 0.66, 0, { part: sway });
+    for (const a of [0.4, 2.3, 4.5]) b.cone(0.1, 0.5, 0xb8a98f, Math.sin(a) * 0.2, 0.08, Math.cos(a) * 0.2, { rx: Math.cos(a) * 1.15, rz: -Math.sin(a) * 1.15, seg: 4 });
+    b.cyl(0.86, 0.26, 0.2, 0xa9c4b2, 0, 1.2, 0, { part: sway });
+    b.dome(0.9, 0x3f7f86, 0, 1.24, 0, { s: [1, 0.72, 1], part: sway, rough: 0.05 });
+    b.dome(0.55, 0x4c929a, 0.08, 1.52, 0.05, { s: [1, 0.72, 1], part: sway, rough: 0.07, seg: 3 });
+    for (const [a, r, k] of [[0.5, 0.52, 0.13], [2.4, 0.6, 0.11], [4.4, 0.45, 0.14], [1.4, 0.76, 0.08], [3.4, 0.74, 0.09], [5.5, 0.78, 0.07]]) b.ball(k, 0xa9dcc6, Math.sin(a) * r, 1.24 + 0.64 * Math.sqrt(1 - (r / 0.92) ** 2), Math.cos(a) * r, { s: [1, 0.55, 1], part: sway, seg: 3 });
+    b.cyl(0.035, 0.05, 0.3, 0xcdbfa8, 0.34, 0.15, 0.2);
+    b.dome(0.15, 0x5aa0a4, 0.34, 0.28, 0.2, { s: [1, 0.8, 1], seg: 3 });
   },
   tree2(b) {
-    b.cyl(0.12, 0.22, 1, 0xb8a58c, 0, 0.5, 0, { seg: 5 });
-    b.dome(0.62, 0x6a4f8a, 0, 0.95, 0, { s: [1, 0.9, 1], part: sway, piv: [0, 0, 0], seg: 6 });
-    b.cyl(0.08, 0.12, 0.6, 0xb8a58c, 0.5, 0.3, 0.2, { seg: 5 });
-    b.dome(0.34, 0x84609f, 0.5, 0.58, 0.2, { part: sway, piv: [0, 0, 0], seg: 6 });
+    b.cyl(0.11, 0.21, 1, 0xb8a58c, 0, 0.5, 0, { part: sway });
+    b.cyl(0.62, 0.2, 0.16, 0xcbb6d6, 0, 0.94, 0, { part: sway });
+    b.dome(0.66, 0x6a4f8a, 0, 0.97, 0, { s: [1, 0.95, 1], part: sway, rough: 0.05 });
+    for (const [a, r, k] of [[0.2, 0.36, 0.1], [2, 0.42, 0.12], [3.9, 0.34, 0.09], [5.2, 0.5, 0.08], [1.1, 0.12, 0.1]]) b.ball(k, 0xb59ad0, Math.sin(a) * r, 0.97 + 0.62 * Math.sqrt(1 - (r / 0.67) ** 2), Math.cos(a) * r, { s: [1, 0.5, 1], part: sway, seg: 3 });
+    b.cyl(0.07, 0.11, 0.6, 0xb8a58c, 0.5, 0.3, 0.2);
+    b.dome(0.36, 0x84609f, 0.5, 0.56, 0.2, { part: sway, rough: 0.06, seg: 3 });
+    b.cyl(0.04, 0.06, 0.32, 0xb8a58c, -0.4, 0.16, 0.25);
+    b.dome(0.2, 0x7a589a, -0.4, 0.3, 0.25, { part: sway, seg: 3 });
   },
   tree3(b) {
-    b.cyl(0.1, 0.3, 1.5, 0x4a3a34, 0, 0.75, 0, { seg: 5, rz: 0.12 });
-    b.cone(0.07, 0.9, 0x4a3a34, 0.35, 1.5, 0, { rz: -0.8, seg: 4 });
-    b.cone(0.07, 0.7, 0x4a3a34, -0.4, 1.3, 0.1, { rz: 0.9, seg: 4 });
-    b.ball(0.3, 0x5a6a35, 0.5, 1.6, 0, { part: sway, piv: [0, 0, 0], seg: 5 });
-    b.ball(0.24, 0x4f6030, -0.5, 1.45, 0.1, { part: sway, piv: [0, 0, 0], seg: 5 });
+    b.cyl(0.1, 0.3, 1.5, 0x4a3a34, 0, 0.75, 0, { rz: 0.12, rough: 0.06, part: sway });
+    for (const a of [0.8, 2.6, 4.9]) b.cone(0.12, 0.7, 0x43342f, Math.sin(a) * 0.28, 0.1, Math.cos(a) * 0.28, { rx: Math.cos(a) * 1.1, rz: -Math.sin(a) * 1.1, seg: 4 });
+    b.cone(0.07, 0.9, 0x4a3a34, 0.35, 1.5, 0, { rz: -0.8, part: sway });
+    b.cone(0.07, 0.7, 0x4a3a34, -0.4, 1.3, 0.1, { rz: 0.9, part: sway });
+    b.cone(0.05, 0.6, 0x4a3a34, 0.05, 1.7, -0.2, { rx: -0.6, part: sway });
+    for (const [x, y, z, r] of [[0.55, 1.65, 0, 0.36], [-0.55, 1.5, 0.1, 0.32], [0.05, 1.9, -0.1, 0.36], [0.2, 1.45, 0.35, 0.24]]) b.leaf(r, [0x5a6a35, 0x4f6030, 0x687a3e][Math.round(r * 50) % 3], x, y, z, { part: sway, s: [1.15, 0.7, 1.15] });
+    for (const [x, z] of [[0.6, 0.15], [-0.5, 0.2], [0.15, -0.15]]) b.cyl(0.015, 0.03, 0.55, 0x7a8a4a, x, 1.25, z, { seg: 3, part: sway });
+  },
+  skala(b) {
+    b.crag(0.62, 0xffffff, 0, 0.16, 0, { tint: true, s: [1, 0.95, 0.9] });
+    b.crag(0.4, 0xe4dfe2, 0.38, 0.02, 0.26, { tint: true, s: [1, 0.9, 1], ry: 1 });
+    b.crag(0.34, 0xf4eeee, -0.36, 0.04, -0.2, { tint: true, s: [1, 1.2, 1], ry: 2 });
+    b.crag(0.2, 0xd8d2d6, -0.3, -0.05, 0.42, { tint: true });
+  },
+  mshina(b) {
+    b.leaf(0.3, 0xffffff, 0.05, 0.66, 0.05, { tint: true, s: [1.2, 0.32, 1.1] });
+    b.leaf(0.18, 0xdddddd, -0.34, 0.4, 0.1, { tint: true, s: [1.1, 0.4, 1] });
+  },
+  galka(b) {
+    b.crag(0.12, 0xffffff, 0, 0.03, 0, { tint: true, s: [1.2, 0.7, 1] });
+    b.crag(0.07, 0xdedede, 0.2, 0.02, 0.1, { tint: true, s: [1, 0.7, 1.2] });
+    b.crag(0.05, 0xf4f4f4, -0.1, 0.02, 0.18, { tint: true });
+  },
+  cvetok(b) {
+    for (const [x, z, h] of [[0, 0, 0.32], [0.16, 0.1, 0.24], [-0.13, 0.12, 0.27]]) {
+      b.cyl(0.012, 0.018, h, 0x5a8a45, x, h / 2, z, { seg: 3, part: sway });
+      for (let i = 0; i < 5; i++) b.ball(0.034, 0xffffff, x + Math.sin(i * 1.257) * 0.05, h, z + Math.cos(i * 1.257) * 0.05, { tint: true, part: sway, s: [1, 0.5, 1] });
+      b.ball(0.03, 0xffd23f, x, h + 0.015, z, { part: sway });
+    }
+  },
+  blade(b) {
+    b.blades(7, 0.3, 0.022);
   },
   cypress(b) {
-    b.cyl(0.1, 0.12, 0.4, 0x6b4a2e, 0, 0.2, 0, { seg: 5 });
-    b.cone(0.5, 1.6, 0x5f7a3f, 0, 1.1, 0, { part: sway, piv: [0, 0, 0], seg: 6 });
+    b.cyl(0.1, 0.13, 0.5, 0x6b4a2e, 0, 0.2, 0);
+    for (const [y, r, h] of [[0.75, 0.5, 0.8], [1.2, 0.42, 0.8], [1.65, 0.3, 0.8]]) b.raw(new ConeGeometry(r, h, 11, 2), [0x56723a, 0x63803f, 0x708d47][Math.round((y - 0.75) / 0.45)], 0, y, 0, { part: sway, rough: 0.07, gloss: 0.04 });
   },
   candy(b) {
     b.cyl(0.07, 0.08, 1.2, 0xf6ead2, 0, 0.6, 0, { seg: 5 });
@@ -978,8 +1036,9 @@ const M: Record<string, Make> = {
     b.dome(0.17, 0x5bd0ff, 0.25, 0.28, 0.1, { glow: true, seg: 6 });
   },
   rock(b) {
-    b.gem(0.55, 0x77707c, 0, 0.3, 0, { s: [1.1, 0.8, 1], ry: 0.5 });
-    b.gem(0.34, 0x68626e, 0.4, 0.16, 0.25, { s: [1, 0.7, 1], ry: 1.2 });
+    b.crag(0.5, 0xffffff, 0, 0.2, 0, { tint: true, s: [1.1, 0.85, 1], ry: 0.5 });
+    b.crag(0.32, 0xdfdbe0, 0.42, 0.1, 0.25, { tint: true, s: [1, 0.8, 1], ry: 1.2 });
+    b.crag(0.18, 0xeeeaee, -0.36, 0.06, 0.34, { tint: true, ry: 2 });
   },
   dew(b) {
     for (let i = 0; i < 6; i++) {
@@ -995,7 +1054,7 @@ const M: Record<string, Make> = {
     for (let i = 0; i < 3; i++) b.box(0.3, 0.8, 0.1, 0xa03a4f, -0.32 + i * 0.32, 0.4, (i % 2) * 0.12, { part: sway, piv: [0, 0, 0] });
   },
   tuft(b) {
-    for (let i = 0; i < 4; i++) b.cone(0.05, 0.26, 0x6a9a5f, Math.sin(i * 1.6) * 0.14, 0.13, Math.cos(i * 1.6) * 0.14, { seg: 3, part: sway, piv: [0, 0, 0] });
+    b.blades(13, 0.46, 0.028);
   },
   reed(b) {
     for (let i = 0; i < 4; i++) {
@@ -1005,14 +1064,13 @@ const M: Record<string, Make> = {
   },
 };
 
-import { TorusGeometry } from 'three';
 class Torus extends TorusGeometry {
   constructor(r: number, t: number) {
-    super(r, t, 4, 10);
+    super(r, t, 8, 22);
   }
 }
 
-Object.assign(M, draftModels({ man, egg }));
+Object.assign(M, draftModels({ man, egg }), beastModels);
 const cache = new Map<string, THREE.BufferGeometry>();
 
 export const geometry = (id: string): THREE.BufferGeometry => {
@@ -1025,6 +1083,21 @@ export const geometry = (id: string): THREE.BufferGeometry => {
     cache.set(id, g);
   }
   return g;
+};
+
+export const share = (id: string): THREE.BufferGeometry => {
+  const src = geometry(id);
+  const g = new THREE.BufferGeometry();
+  for (const k of Object.keys(src.attributes)) g.setAttribute(k, src.attributes[k]);
+  g.setIndex(src.index);
+  g.boundingBox = src.boundingBox;
+  return g;
+};
+
+export const release = (g: THREE.BufferGeometry): void => {
+  for (const k of ['position', 'normal', 'color', 'aKind', 'aPivot']) g.deleteAttribute(k);
+  g.setIndex(null);
+  g.dispose();
 };
 
 export const hasModel = (id: string): boolean => id in M;

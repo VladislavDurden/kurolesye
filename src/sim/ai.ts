@@ -2,7 +2,8 @@ import { ABILITIES } from '../data/abilities';
 import { FACTIONS } from '../data/factions';
 import { def } from '../data/units';
 import type { Entity } from './entity';
-import { val } from './types';
+import { RES, val } from './types';
+import type { Res } from './types';
 import { FEAST } from './world';
 import type { World } from './world';
 import { atan2, cos, hypot, sin } from './fmath';
@@ -55,11 +56,6 @@ export class Ai {
 
   private economy(hall: Entity, workers: Entity[], buildings: Entity[]): void {
     const { w } = this;
-    let pyl = 0;
-    for (const e of workers) {
-      const o = e.orders[0];
-      if (o?.t === 'gather' && w.get(o.id)?.def.res === 'pyl') pyl++;
-    }
     const office = w.office(this.pid, hall.x, hall.y);
     const need = w.players[this.pid].report?.need ?? 0;
     if (office && need) {
@@ -71,6 +67,12 @@ export class Ai {
       }
     }
     const open = buildings.filter((b) => b.built < 1 && !workers.some((e) => e.orders[0]?.t === 'work' && e.orders[0].id === b.id));
+    if (w.tick % 200 < 20) {
+      const p = w.players[this.pid];
+      const over = RES.find((r) => r !== 'kuk' && p[r] > 300);
+      const e = over && p.kuk < 200 ? workers.find((q) => !q.carry && w.jobOf(q) === over) : undefined;
+      if (e) w.send(e, 'kuk', 40);
+    }
     for (const e of workers) {
       if (e.orders.length) continue;
       const b = open.pop();
@@ -78,14 +80,22 @@ export class Ai {
         w.give(e, { t: 'work', id: b.id });
         continue;
       }
-      const res = pyl < workers.length * 0.28 ? 'pyl' : 'kuk';
-      const n = w.findNode(hall.x, hall.y, res, 60) ?? w.findNode(hall.x, hall.y, res === 'pyl' ? 'kuk' : 'pyl', 60);
-      if (n) {
-        if (n.def.res === 'pyl') pyl++;
-        w.give(e, { t: 'gather', id: n.id });
-      } else if (office) w.sit(e);
+      const res = this.wanted(workers);
+      if (!w.send(e, res, 34) && !RES.some((r) => r !== res && w.send(e, r, 60)) && office) w.sit(e);
     }
     if (workers.length < 10 + this.level * 2 && !hall.queue.length) w.train(hall, FACTIONS[w.players[this.pid].side].worker);
+  }
+
+  private wanted(workers: Entity[]): Res {
+    const { w } = this;
+    const p = w.players[this.pid];
+    const n: Record<Res, number> = { kuk: 0, les: 0, eda: 0 };
+    for (const e of workers) {
+      const r = w.jobOf(e);
+      if (r) n[r]++;
+    }
+    const share: Record<Res, number> = { kuk: 6, les: p.les > 240 ? 0.4 : p.les > 120 ? 1.5 : 2.8, eda: p.eda > 240 ? 0.4 : p.eda > 120 ? 1.4 : 2.4 };
+    return [...RES].sort((a, b) => n[a] / share[a] - n[b] / share[b])[0];
   }
 
   private spot(hall: Entity, id: string): [number, number] | null {
@@ -99,7 +109,7 @@ export class Ai {
       const a = tower ? atan2(toY, toX) + w.rng.range(-0.9, 0.9) : w.rng.range(0, 6.28);
       const x = Math.round(hall.x + cos(a) * r) + (size % 2 ? 0.5 : 0);
       const y = Math.round(hall.y + sin(a) * r) + (size % 2 ? 0.5 : 0);
-      if (!w.grid.clear(x, y, size) || !w.grid.clear(x, y, size + 2)) continue;
+      if (!w.grid.even(x, y, size) || !w.grid.clear(x, y, size + 2)) continue;
       if (w.list.some((n) => n.def.res && hypot(n.x - x, n.y - y) < 4.2 + size / 2 && hypot(n.x - hall.x, n.y - hall.y) < 16 && hypot(hall.x - x, hall.y - y) < hypot(hall.x - n.x, hall.y - n.y))) continue;
       return [x, y];
     }
